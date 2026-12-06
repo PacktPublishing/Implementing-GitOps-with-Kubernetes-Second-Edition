@@ -6,3 +6,7 @@ idc_admin_group_display_name = "PlatformAdmins"
 github_repository            = "your-org/your-gitops-repo"
 gitops_repository_url        = "https://github.com/your-org/your-gitops-repo.git"
 enable_ack_capability        = false
+
+# Only if the repository has immutable OIDC subject claims enabled. Get it with:
+#   gh api /repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+# github_oidc_subject_prefix = "repo:your-org@12345/your-gitops-repo@67890"
