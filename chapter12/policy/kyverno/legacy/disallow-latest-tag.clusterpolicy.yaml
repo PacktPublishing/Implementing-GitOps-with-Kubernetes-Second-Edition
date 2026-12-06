@@ -1,6 +1,10 @@
 # FIRST-EDITION POLICY, kept only to illustrate the migration.
-# kyverno.io/v1 ClusterPolicy is deprecated in Kyverno 1.19 and is planned
-# for removal in 1.20. It is NOT referenced by any kustomization.
+# kyverno.io/v1 ClusterPolicy has been deprecated since Kyverno 1.17, and 1.19
+# was the last release to support it fully. Kyverno 1.20 no longer executes it,
+# neither in the cluster nor in the CLI, and 1.21 removes its CRD. There is
+# no automatic conversion (1.20 removed `kyverno fix policy`); see
+# ../policies/base/disallow-latest-tag.yaml for the hand-migrated version.
+# It is NOT referenced by any kustomization.
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy
 metadata:

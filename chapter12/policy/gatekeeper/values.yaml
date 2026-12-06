@@ -1,7 +1,12 @@
 gatekeeper:
   replicas: 3
   auditInterval: 60
-  # Never evaluate Gatekeeper's own namespace or kube-system.
-  exemptNamespaces:
-    - gatekeeper-system
-    - kube-system
+  # The chart default is Ignore: if the webhook is unavailable, every request
+  # is admitted unchecked (fail-open). Fail closes that gap; keep the
+  # exempt namespaces below so a broken webhook cannot lock out kube-system.
+  validatingWebhookFailurePolicy: Fail
+  controllerManager:
+    # Never evaluate Gatekeeper's own namespace or kube-system.
+    exemptNamespaces:
+      - gatekeeper-system
+      - kube-system

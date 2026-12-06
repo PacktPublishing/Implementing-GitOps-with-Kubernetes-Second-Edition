@@ -1,3 +1,5 @@
+# Ephemeral (debug) containers are added through the pods/ephemeralcontainers
+# subresource and are not checked here; Pod Security Admission covers them.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:

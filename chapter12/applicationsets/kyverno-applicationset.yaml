@@ -30,6 +30,10 @@ spec:
         - repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git
           targetRevision: main
           path: 'chapter12/policy/kyverno/policies/overlays/{{index .metadata.labels "environment"}}'
+        # Exceptions travel through Git and review like everything else.
+        - repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git
+          targetRevision: main
+          path: chapter12/policy/kyverno/exceptions
       destination:
         name: '{{.name}}'
         namespace: kyverno

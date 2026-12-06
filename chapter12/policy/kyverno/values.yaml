@@ -1,6 +1,9 @@
 kyverno:
   crds:
     install: true             # since 1.19 delivered via the kyverno-api sub-chart
+  # Kyverno 1.20 no longer executes ClusterPolicy and friends; the chart refuses
+  # to upgrade while any exist, unless upgrade.acknowledgeLegacyPoliciesNotEnforced
+  # is set. Nothing in this repository deploys a legacy policy.
   admissionController:
     replicas: 3               # the webhook is in every API request path
   backgroundController:

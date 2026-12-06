@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - install
+  - argocd-server-impersonation.yaml
   - ../spoke-bootstrap          # the hub's own cluster is a spoke too
   - clusters/aks-gitops-ch08.yaml
   - clusters/eks-gitops-ch08.yaml

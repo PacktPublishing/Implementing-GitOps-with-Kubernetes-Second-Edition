@@ -1,3 +1,5 @@
+# Ephemeral (debug) containers are added through the pods/ephemeralcontainers
+# subresource and are not checked here; Pod Security Admission covers them.
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
@@ -15,14 +17,19 @@ spec:
     podControllers:
       controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
   matchConstraints:
-    # Tenant workloads only: platform components pull from their upstream
-    # registries and are governed by the platform project instead.
+    # Tenant workloads only. Platform components pull from their upstream
+    # registries; denying them would stop the controllers that deliver
+    # secrets and policies. Label any other platform namespace with
+    # platform.gitops.io/platform=true to exclude it as well.
     namespaceSelector:
       matchExpressions:
+        - key: platform.gitops.io/platform
+          operator: DoesNotExist
         - key: kubernetes.io/metadata.name
           operator: NotIn
-          values: [kube-system, kyverno, external-secrets, argocd, argocd-impersonation,
-                   flux-system, gatekeeper-system, sealed-secrets]
+          values: [kube-system, kube-public, kube-node-lease, kyverno,
+                   external-secrets, argocd, argocd-impersonation, flux-system,
+                   gatekeeper-system, sealed-secrets]
     resourceRules:
       - apiGroups: [""]
         apiVersions: [v1]

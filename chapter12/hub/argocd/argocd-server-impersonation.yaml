@@ -1,0 +1,26 @@
+# With sync impersonation, UI and API operations (delete a resource, run an
+# action) are also made as the project's service account. The upstream
+# argocd-server ClusterRole has no impersonate verb, so add exactly the sync
+# identities it may act as on the hub's own cluster.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: argocd-server-impersonation
+rules:
+  - apiGroups: [""]
+    resources: ["serviceaccounts"]
+    verbs: ["impersonate"]
+    resourceNames: ["platform-installer", "team-a-deployer"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: argocd-server-impersonation
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: argocd-server-impersonation
+subjects:
+  - kind: ServiceAccount
+    name: argocd-server
+    namespace: argocd

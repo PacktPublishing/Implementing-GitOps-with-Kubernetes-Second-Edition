@@ -1,0 +1,37 @@
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: exception-ok
+  namespace: policy-exceptions
+  annotations:
+    platform.gitops.io/owner: team-b
+    platform.gitops.io/ticket: SEC-1
+    platform.gitops.io/expires: "2099-12-31"
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+---
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: exception-expired
+  namespace: policy-exceptions
+  annotations:
+    platform.gitops.io/owner: team-b
+    platform.gitops.io/ticket: SEC-2
+    platform.gitops.io/expires: "2025-01-01"
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy
+---
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: exception-anonymous
+  namespace: policy-exceptions
+spec:
+  policyRefs:
+    - name: require-run-as-non-root
+      kind: ValidatingPolicy

@@ -1,4 +1,6 @@
 # Kubernetes-native: evaluated in the API server, no webhook, no extra pods.
+# Ephemeral containers use the pods/ephemeralcontainers subresource and are
+# not matched here; Pod Security Admission covers them.
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:

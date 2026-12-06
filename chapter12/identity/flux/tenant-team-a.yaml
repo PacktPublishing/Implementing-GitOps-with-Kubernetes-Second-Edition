@@ -27,6 +27,21 @@ subjects:
     name: team-a-reconciler
     namespace: team-a
 ---
+# ExternalSecret rights only: the ESO chart no longer aggregates into edit.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: team-a-reconciler-externalsecrets
+  namespace: team-a
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: external-secrets-tenant
+subjects:
+  - kind: ServiceAccount
+    name: team-a-reconciler
+    namespace: team-a
+---
 apiVersion: source.toolkit.fluxcd.io/v1
 kind: GitRepository
 metadata:
@@ -45,7 +60,7 @@ metadata:
   namespace: team-a
 spec:
   interval: 10m
-  serviceAccountName: team-a-reconciler   # the whole security boundary
+  serviceAccountName: team-a-reconciler   # applies as this account, edit in team-a only
   sourceRef:
     kind: GitRepository
     name: team-a

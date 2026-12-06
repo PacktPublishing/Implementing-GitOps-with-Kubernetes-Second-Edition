@@ -1,9 +1,13 @@
-# Flux multi-tenancy lockdown, applied to flux-system at bootstrap.
+# Flux multi-tenancy lockdown for Flux you bootstrap yourself (flux bootstrap
+# or the Flux Operator): merge these entries into flux-system/kustomization.yaml.
+# The AKS microsoft.flux extension manages its own controllers; there, use the
+# extension's settings (Chapter 8 sets multiTenancy.enforce).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - gotk-components.yaml
   - gotk-sync.yaml
+  - object-identity-rbac.yaml   # required from Flux 2.10
 patches:
   # Tenants cannot reference sources or objects in other namespaces.
   - target:
@@ -22,7 +26,10 @@ patches:
       - op: add
         path: /spec/template/spec/containers/0/args/-
         value: --default-service-account=default
-  # Tenants cannot borrow the controller's own cloud identity.
+      - op: add
+        path: /spec/template/spec/containers/0/args/-
+        value: --default-kubeconfig-service-account=default
+  # Tenants cannot borrow the controllers' own cloud identity.
   - target:
       kind: Deployment
       name: "(source-controller|notification-controller|image-reflector-controller|image-automation-controller)"

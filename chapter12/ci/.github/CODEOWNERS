@@ -1,6 +1,16 @@
 # Separation of duties: who must approve which part of the platform.
-/chapter12/policy/                       @example-org/security-team
-/chapter12/policy/kyverno/exceptions/    @example-org/security-team @example-org/platform-team
-/chapter12/identity/                     @example-org/platform-team @example-org/security-team
-/chapter12/secrets/external-secrets/platform/ @example-org/platform-team
-/chapter12/applicationsets/              @example-org/platform-team
+#
+# Two GitHub rules shape this file:
+#   * the LAST matching pattern wins, so specific paths go below general ones;
+#   * when a line lists several owners, approval from ANY ONE of them is enough.
+# So each path names exactly one team. Enable "Require review from Code Owners"
+# in branch protection (or a ruleset); without it, this file is only advisory.
+
+/chapter12/applicationsets/                    @example-org/platform-team
+/chapter12/hub/                                @example-org/platform-team
+/chapter12/identity/                           @example-org/platform-team
+/chapter12/iac/                                @example-org/platform-team
+/chapter12/secrets/external-secrets/platform/  @example-org/platform-team
+
+# Policies and their exceptions: the security team alone decides.
+/chapter12/policy/                             @example-org/security-team

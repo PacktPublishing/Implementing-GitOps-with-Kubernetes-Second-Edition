@@ -12,7 +12,7 @@ metadata:
   annotations:
     platform.gitops.io/owner: team-b
     platform.gitops.io/ticket: SEC-1234
-    platform.gitops.io/expires: "2027-03-31"
+    platform.gitops.io/expires: "2027-06-30"   # after this date the hygiene policy rejects it
 spec:
   policyRefs:
     - name: require-run-as-non-root

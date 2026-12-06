@@ -6,8 +6,12 @@ metadata:
 policies:
   - ../policies/base/disallow-latest-tag.yaml
   - ../policies/base/require-run-as-non-root.yaml
+  - ../policies/base/restrict-secret-stores.yaml
+  - ../policies/base/policyexception-hygiene.yaml
 resources:
   - resources.yaml
+  - secretstores.yaml
+  - policyexceptions.yaml
 results:
   - policy: disallow-latest-tag
     resources: [good-pod]
@@ -24,4 +28,28 @@ results:
   - policy: require-run-as-non-root
     resources: [latest-pod]
     kind: Pod
+    result: fail
+  - policy: restrict-secret-stores
+    resources: [tenant-store-ok, azure-store-ok]
+    kind: SecretStore
+    result: pass
+  - policy: restrict-secret-stores
+    resources: [tenant-store-spoofed-tags, tenant-store-foreign-role]
+    kind: SecretStore
+    result: fail
+  - policy: restrict-secret-stores
+    resources: [cluster-store-scoped]
+    kind: ClusterSecretStore
+    result: pass
+  - policy: restrict-secret-stores
+    resources: [cluster-store-open]
+    kind: ClusterSecretStore
+    result: fail
+  - policy: policyexception-hygiene
+    resources: [exception-ok]
+    kind: PolicyException
+    result: pass
+  - policy: policyexception-hygiene
+    resources: [exception-expired, exception-anonymous]
+    kind: PolicyException
     result: fail

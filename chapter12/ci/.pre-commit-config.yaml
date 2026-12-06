@@ -1,0 +1,18 @@
+# Copy to the repository root as .pre-commit-config.yaml, then:
+#   pip install pre-commit && pre-commit install
+# Hooks run on every commit; CI runs the same checks again, because hooks are
+# optional and CI is not.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+  - repo: local
+    hooks:
+      - id: no-plaintext-secrets
+        name: Every Secret manifest must be SOPS-encrypted
+        entry: python3 chapter12/ci/scripts/check_plaintext_secrets.py chapter12 chapter08
+        language: python
+        additional_dependencies: [pyyaml]
+        pass_filenames: false
+        files: \.ya?ml$

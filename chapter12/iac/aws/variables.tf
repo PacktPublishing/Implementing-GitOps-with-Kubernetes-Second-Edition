@@ -8,7 +8,14 @@ variable "cluster_name" {
   default = "eks-gitops-ch08"
 }
 
-variable "app_namespace" {
+# One IAM role per tenant namespace. Add a namespace here when onboarding a team.
+variable "tenant_namespaces" {
+  type    = set(string)
+  default = ["weather-app"]
+}
+
+# The single platform secret that the ClusterSecretStore may read.
+variable "platform_secret_name" {
   type    = string
-  default = "weather-app"
+  default = "platform-registry-dockerconfig"
 }

@@ -1,0 +1,36 @@
+# Exceptions are code too: every exception is owned, tracked and dated.
+# At admission an exception without these annotations, or already expired,
+# is rejected; background scans report exceptions that expire later.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: policyexception-hygiene
+  annotations:
+    policies.kyverno.io/title: PolicyException hygiene
+    policies.kyverno.io/category: Governance
+    policies.kyverno.io/severity: medium
+    policies.kyverno.io/subject: PolicyException
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [policies.kyverno.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [policyexceptions]
+  variables:
+    - name: annotations
+      expression: object.metadata.?annotations.orValue({})
+  validations:
+    - expression: >-
+        ['platform.gitops.io/owner', 'platform.gitops.io/ticket',
+         'platform.gitops.io/expires'].all(k, k in variables.annotations)
+      message: An exception needs owner, ticket and expires annotations.
+    - expression: >-
+        !('platform.gitops.io/expires' in variables.annotations) ||
+        timestamp(variables.annotations['platform.gitops.io/expires'] +
+          'T00:00:00Z') > time.now()
+      message: This exception has expired; renew it through a reviewed change or remove it.

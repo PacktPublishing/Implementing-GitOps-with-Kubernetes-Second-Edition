@@ -5,3 +5,5 @@ resources:
   - restrict-image-registries.yaml
   - require-run-as-non-root.yaml
   - argocd-application-no-default-project.yaml
+  - restrict-secret-stores.yaml
+  - policyexception-hygiene.yaml
