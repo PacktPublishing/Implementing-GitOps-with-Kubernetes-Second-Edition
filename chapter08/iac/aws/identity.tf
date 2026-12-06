@@ -51,6 +51,14 @@ data "aws_iam_openid_connect_provider" "github" {
   url = "https://token.actions.githubusercontent.com"
 }
 
+locals {
+  # When the repository has immutable OIDC subject claims enabled, GitHub
+  # replaces "owner/repo" with "owner@ownerId/repo@repoId" in the token it
+  # presents, so the trust condition must be built from that exact prefix
+  # instead of the plain repository name.
+  github_oidc_subject_prefix = coalesce(var.github_oidc_subject_prefix, "repo:${var.github_repository}")
+}
+
 data "aws_iam_policy_document" "github_trust" {
   statement {
     effect  = "Allow"
@@ -73,7 +81,7 @@ data "aws_iam_policy_document" "github_trust" {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
       values = [
-        "repo:${var.github_repository}:ref:refs/heads/${var.gitops_branch}",
+        "${local.github_oidc_subject_prefix}:ref:refs/heads/${var.gitops_branch}",
         # Give pull-request validation a separate, least-privileged role.
       ]
     }
@@ -107,7 +115,7 @@ data "aws_iam_policy_document" "github_pr_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repository}:pull_request"]
+      values   = ["${local.github_oidc_subject_prefix}:pull_request"]
     }
   }
 }

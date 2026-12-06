@@ -138,7 +138,7 @@ az provider register --namespace Microsoft.KubernetesConfiguration
 ### 1.1 Provision
 
 ```bash
-cd chapter08/iac/azure
+cd "$(git rev-parse --show-toplevel)/chapter08/iac/azure"
 az login
 export ARM_SUBSCRIPTION_ID=$(az account show --query id -o tsv)
 
@@ -277,27 +277,122 @@ gh variable set AZURE_SUBSCRIPTION_ID --body "$ARM_SUBSCRIPTION_ID"
 gh variable set ACR_NAME              --body "${ACR%%.*}"
 ```
 
-Push a change under `chapter08/src/` and watch `ch08-build-azure` run. GitHub presents
-a short-lived OIDC token; Entra validates it against the federated credential
-subject and returns an access token scoped to `AcrPush`. There is no client
-secret and no registry password in the repository.
+**First, make the workflow exist.** GitHub only reads workflows from
+`.github/workflows/` at the **repository root**, so the chapter's copies under
+`chapter08/ci/.github/workflows/` are inert. In your own fork, copy them up and
+push, or everything below fails with `could not find any workflows named
+ch08-build-azure`:
+
+```bash
+cd "$(git rev-parse --show-toplevel)"
+mkdir -p .github/workflows
+cp chapter08/ci/.github/workflows/*.yml .github/workflows/
+git add .github/workflows && git commit -m "ci(ch08): activate chapter workflows" && git push
+```
+
+If `gh` replies `no default remote repository has been set`, point it at your
+fork once:
+
+```bash
+gh repo set-default        # pick your fork, not PacktPublishing/...
+```
+
+Now trigger a build. `ch08-build-azure` only fires on pushes to `main` that
+touch `chapter08/src/**` (or the workflow file itself), so a README or manifest
+edit will *not* start it.
+
+**Make this change.** Edit the page heading in `chapter08/src/public/index.html`
+— one line, no build tooling needed, and you will be able to see it in the
+browser in 1.4:
+
+```bash
+cd "$(git rev-parse --show-toplevel)/chapter08/src"
+sed -i.bak 's|<h1>My city weather</h1>|<h1>My city weather (GitOps)</h1>|' \
+  public/index.html && rm public/index.html.bak
+git add public/index.html
+git commit -m "feat(ch08): change weather-app heading"
+git push
+```
+
+**Watch it run.**
+
+```bash
+gh run watch "$(gh run list --workflow ch08-build-azure --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+GitHub presents a short-lived OIDC token; Entra validates it against the
+federated credential subject and returns an access token scoped to `AcrPush`.
+There is no client secret and no registry password in the repository.
+
+> **If the `Azure login (OIDC)` step fails with `AADSTS700213: No matching
+> federated identity record found`,** read the `subject claim` that the step
+> logs just above the error. If it looks like
+> `repo:your-org@12345/your-repo@67890:ref:refs/heads/main` — owner and repo
+> carrying numeric IDs — your repository has **immutable subject claims**
+> enabled, and the credential Terraform registered in 1.1 was built from the
+> plain `owner/repo` form, so it cannot match. Fix it in `iac/azure`, not here:
+>
+> ```bash
+> gh api /repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+> ```
+>
+> Put that value — **including the leading `repo:`** — in `terraform.tfvars` as
+> `github_oidc_subject_prefix`, set `github_repository` to your own fork, then
+> `terraform apply` and re-run the workflow with `gh workflow run
+> ch08-build-azure`. Only the two federated credentials change; the cluster and
+> ACR are untouched. Note that the repo ID is per-repository: delete and
+> recreate the fork and you will have to redo this. If the subject claim has no
+> numeric IDs, the mismatch is the branch instead — compare it against
+> `gitops_branch`.
+
+**What success looks like.** The run goes green, and the image and the signed
+manifest artifact are both in your registry:
+
+```bash
+az acr repository show-tags --name "${ACR%%.*}" --repository weather-app -o table
+az acr repository show-tags --name "${ACR%%.*}" --repository manifests/weather-app -o table
+```
+
+The tag is `2.0.<run number>`, not `2.0.1` — the workflow derives it from
+`GITHUB_RUN_NUMBER`. **Note the tag you actually get; you need it in 1.4.**
+
+```bash
+TAG=$(az acr repository show-tags --name "${ACR%%.*}" --repository weather-app \
+  --orderby time_desc --top 1 -o tsv)
+echo "$TAG"
+```
+
+> **What you should *not* expect yet.** Nothing changes in the cluster at this
+> point, and that is correct. The overlay still carries the placeholder
+> registry `gitopsch08XXXXXX.azurecr.io`, so `kubectl -n weather-app get pods`
+> stays in `ImagePullBackOff` and `flux get all` keeps reporting
+> `kustomization/gitops-ch08-apps ... Unknown  Reconciliation in progress`.
+> 1.3 proves the keyless CI path *to the registry*; 1.4 is what points the
+> cluster at the image you just pushed and closes the loop.
 
 ### 1.4 Point the overlay at your registry and let the cluster pull
 
-Use a tag `ch08-build-azure` actually pushed (check with `az acr repository
-show-tags --name "${ACR%%.*}" --repository weather-app -o table`), not the
-placeholder below — a tag that isn't in the registry produces a silent
-`ImagePullBackOff`, not a Terraform or Flux error.
+This is the step that replaces the placeholder registry with yours, and so the
+step that finally lets the Kustomization go `READY: True`.
+
+Use the `$TAG` you captured in 1.3 — a tag that isn't in the registry produces
+a silent `ImagePullBackOff`, not a Terraform or Flux error. If `$TAG` is no
+longer set in your shell:
+
+```bash
+TAG=$(az acr repository show-tags --name "${ACR%%.*}" --repository weather-app \
+  --orderby time_desc --top 1 -o tsv)
+```
 
 Edit the two image lines in place rather than with `kustomize edit set image`:
 kustomize rewrites the whole file and drops comments, including the
 `$imagepolicy` markers that Flux image automation depends on.
 
 ```bash
-cd ../../gitops/overlays/azure
+cd "$(git rev-parse --show-toplevel)/chapter08/gitops/overlays/azure"
 sed -i.bak \
   -e "s|gitopsch08[A-Za-z0-9]*\.azurecr\.io|${ACR}|" \
-  -e "s|newTag: [0-9.]*|newTag: 2.0.1|" \
+  -e "s|newTag: .*|newTag: ${TAG} # {\"\$imagepolicy\": \"flux-system:weather-app:tag\"}|" \
   kustomization.yaml && rm kustomization.yaml.bak
 grep imagepolicy kustomization.yaml     # both markers must still be there
 git add -A && git commit -m "chore(ch08): azure overlay image" && git push
@@ -307,11 +402,15 @@ Then watch the cluster converge on its own:
 
 ```bash
 flux reconcile kustomization gitops-ch08-apps --with-source -n flux-system
-kubectl -n weather-app get deploy,pod
+flux get all                            # gitops-ch08-apps flips to READY: True
+kubectl -n weather-app get deploy,pod   # pods Running, no ImagePullBackOff
 kubectl -n weather-app port-forward svc/weather-app 8080:80
 ```
 
-The page reports `served from: azure`.
+Open <http://localhost:8080>. The heading reads **My city weather (GitOps)** —
+the edit you made in 1.3, built by CI and pulled by the cluster without either
+of them holding the other's credentials — and the line under it reports
+`served from: azure`.
 
 ### 1.5 See reconciliation actually reconcile
 
@@ -349,7 +448,7 @@ unless you have a specific reason not to.
 ### 2.2 Provision
 
 ```bash
-cd chapter08/iac/aws
+cd "$(git rev-parse --show-toplevel)/chapter08/iac/aws"
 cp terraform.tfvars.example terraform.tfvars
 $EDITOR terraform.tfvars    # region, idc_admin_group_display_name, github_repository
 
@@ -357,6 +456,14 @@ terraform init
 terraform plan -out awsplan
 terraform apply awsplan
 ```
+
+> **Immutable subject claims apply here too.** The AWS CI role is trusted
+> through the same GitHub OIDC subject as the Azure identity, so if you had to
+> set `github_oidc_subject_prefix` in 1.1, set the identical value here before
+> applying. Otherwise `ch08-build-aws` fails at
+> `aws-actions/configure-aws-credentials` with `Not authorized to perform
+> sts:AssumeRoleWithWebIdentity` — the AWS-side spelling of the `AADSTS700213`
+> you would have seen in 1.3.
 
 Expect 15 to 20 minutes; the EKS control plane and node group dominate. Then:
 
@@ -396,7 +503,7 @@ aws eks associate-access-policy \
 ### 2.4 Register the cluster and create the Application
 
 ```bash
-cd ../../argocd
+cd "$(git rev-parse --show-toplevel)/chapter08/argocd"
 sed -e "s/ACCOUNT_ID/${ACCOUNT_ID}/" cluster-secret-example.yaml | kubectl apply -f -
 kubectl apply -f appproject.yaml
 kubectl apply -f application-aws.yaml
@@ -425,7 +532,7 @@ argocd app sync argocd/weather-app-aws
 ### 2.5 Point the overlay at your registry
 
 ```bash
-cd ../gitops/overlays/aws
+cd "$(git rev-parse --show-toplevel)/chapter08/gitops/overlays/aws"
 kustomize edit set image "weather-app=${ECR}:2.0.1"
 git add -A && git commit -m "chore(ch08): aws overlay image" && git push
 ```
@@ -447,7 +554,7 @@ driven from Azure. With two or more EKS clusters registered, the ApplicationSet
 below generates one Application per cluster from the `cloud` label:
 
 ```bash
-kubectl apply -f ../../argocd/applicationset-multicloud.yaml
+kubectl apply -f "$(git rev-parse --show-toplevel)/chapter08/argocd/applicationset-multicloud.yaml"
 argocd app list -o wide
 ```
 
@@ -464,7 +571,12 @@ cluster and adding an overlay directory; the ApplicationSet does not change.
 
 ### Verify
 
+Every path below is relative to `chapter08/`, so start there — 1.4 and 2.5 both
+leave you deeper in the tree:
+
 ```bash
+cd "$(git rev-parse --show-toplevel)/chapter08"
+
 # Both overlays render, and the base contains no provider-specific values
 kustomize build gitops/overlays/azure | grep -E 'image:|cloud:'
 kustomize build gitops/overlays/aws   | grep -E 'image:|cloud:'
@@ -494,7 +606,7 @@ deletion can be left orphaned. Terraform's dependency graph already orders it
 that way, but destroying it explicitly first makes a failure easy to see:
 
 ```bash
-cd chapter08/iac/aws
+cd "$(git rev-parse --show-toplevel)/chapter08/iac/aws"
 terraform destroy -auto-approve -target=module.argocd_capability -target=module.ack_capability
 terraform destroy -auto-approve
 
@@ -517,7 +629,9 @@ repositories with images can block destruction.
 | Flux CRD errors mentioning `v1beta1` | manifests use APIs removed in extension 1.23.0 | migrate to `source/v1`, `kustomize/v1`, `helm/v2` |
 | Argo CD cannot reach the cluster | destination uses an API URL, not an ARN | use the cluster ARN; check the EKS access entry |
 | `Application` ignored | created in a namespace the capability does not watch | move it into the primary namespace, or enable that namespace in `argocd-cmd-params-cm` and the project's `spec.sourceNamespaces` |
-| GitHub Actions `AADSTS700213` / `AccessDenied` on OIDC | federated subject does not match the branch, **or** the repository has immutable OIDC subject claims enabled | check the `subject` in `ci-identity.tf` / `identity.tf` against the workflow ref; also check `gh api /repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix` and set `github_oidc_subject_prefix` if it returns one |
+| `gh`: `could not find any workflows named ch08-build-azure` | the workflows still live under `chapter08/ci/.github/workflows/`, where GitHub does not read them | copy them to the repository root and push — see the start of 1.3 |
+| `gh`: `No default remote repository has been set` / `failed to determine base repo` | `gh` cannot tell which repo to act on (common right after forking, or with more than one remote) | `gh repo set-default` and pick your fork |
+| GitHub Actions `AADSTS700213` / `AccessDenied` on OIDC, or `Not authorized to perform sts:AssumeRoleWithWebIdentity` | federated subject does not match the branch, **or** the repository has immutable OIDC subject claims enabled | check the `subject` in `ci-identity.tf` / `identity.tf` against the workflow ref; also check `gh api /repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix` and set `github_oidc_subject_prefix` if it returns one — **in both `iac/azure` and `iac/aws`**, they are configured separately |
 | GitHub Actions `AADSTS700016: Application with identifier '***' was not found in the directory` | the `AZURE_CLIENT_ID` repository variable still names a CI identity that no longer exists — almost always because the cluster was rebuilt from scratch, which creates a brand new CI identity with a new client id | `gh variable set AZURE_CLIENT_ID --body "$(terraform output -raw ci_client_id)"`, then re-run the workflow |
 | `Kustomization`/`FluxConfig` `Missing required argument` for `azure_active_directory_role_based_access_control` | azurerm v4 requires `tenant_id` (or `admin_group_object_ids`) explicitly; it is no longer inferred | add a `data "azurerm_client_config" "current" {}` and set `tenant_id = data.azurerm_client_config.current.tenant_id` |
 | `GitRepository` reports `authentication required: Repository not found` | `gitops_repository_url` points at a private repo with no Flux credentials configured, **or** it did once but the whole cluster/Flux config was re-provisioned since (the secret is not Terraform state and does not come back on its own) | set `gitops_auth_secret_name` and populate the secret — see the callout at the end of 1.2; redo this every time the cluster is rebuilt from scratch |

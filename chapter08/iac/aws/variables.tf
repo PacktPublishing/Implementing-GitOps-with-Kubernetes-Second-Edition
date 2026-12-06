@@ -46,6 +46,19 @@ variable "github_repository" {
   default     = "PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition"
 }
 
+variable "github_oidc_subject_prefix" {
+  description = <<-EOT
+    Overrides the "repo:owner/repo" prefix used in the sts:AssumeRoleWithWebIdentity
+    trust condition. Only needed when the repository has immutable OIDC subject
+    claims enabled (Settings > Actions > General > "Use immutable subject
+    claims"), in which case GitHub replaces owner/repo with owner@ownerId/repo@repoId.
+    Get the exact value with:
+      gh api /repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix
+  EOT
+  type        = string
+  default     = null
+}
+
 variable "argocd_namespace" {
   description = <<-EOT
     Primary namespace of the EKS capability for Argo CD. AppProjects must live
