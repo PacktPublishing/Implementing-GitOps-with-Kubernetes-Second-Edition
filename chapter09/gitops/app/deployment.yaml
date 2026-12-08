@@ -20,8 +20,12 @@ spec:
           type: RuntimeDefault
       containers:
         - name: app
-          image: ghcr.io/packtpublishing/weather-app:2.0.0
+          image: weather-app
           env:
+            # The image serves on $PORT and defaults to 8080; set it explicitly
+            # so the port, the probes and the container agree.
+            - name: PORT
+              value: "8080"
             # These two values are not written by a human and are not in Git.
             # kustomize-controller substitutes them at build time from the
             # Secret that tofu-controller wrote after applying dev-data.
@@ -30,7 +34,8 @@ spec:
             - name: STORAGE_ACCOUNT
               value: ${storage_account_name}
           ports:
-            - containerPort: 3000
+            - name: http
+              containerPort: 8080
           # The readiness probe is the only thing in the cluster that can tell
           # you the storage account is unreachable. A pod that starts, serves
           # traffic and cannot resolve its blob endpoint looks healthy by every
@@ -39,13 +44,13 @@ spec:
           readinessProbe:
             httpGet:
               path: /readyz
-              port: 3000
+              port: http
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
             httpGet:
               path: /healthz
-              port: 3000
+              port: http
             initialDelaySeconds: 15
             periodSeconds: 20
           resources:

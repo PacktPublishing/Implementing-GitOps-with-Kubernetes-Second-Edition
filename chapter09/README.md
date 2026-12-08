@@ -242,7 +242,8 @@ flux operator install -f chapter09/flux/flux-instance.yaml
 ```
 
 Edit `chapter09/flux/tofu-controller.yaml`, replacing
-`<managed-identity-client-id>` with `$ARM_CLIENT_ID` from step 1, then commit.
+`<managed-identity-client-id>` with `$ARM_CLIENT_ID` from step 1, then commit
+and push — Flux applies this file from your fork, not from your working tree.
 
 The FluxInstance syncs `chapter09/clusters/mgmt`, which contains a Kustomization
 pointing at `chapter09/flux`. That is what applies the `infra-*` namespaces
@@ -281,7 +282,20 @@ docker build \
 docker push ghcr.io/<your-org>/tofu-runner:${TF_CONTROLLER_VERSION}
 ```
 
-Then uncomment `runner.image` in `flux/tofu-controller.yaml`.
+Then uncomment `runner.image` in `flux/tofu-controller.yaml`, and commit and
+push it. The FluxInstance syncs `refs/heads/main` of your fork, so an edit that
+exists only in your working tree never reaches the cluster:
+
+```bash
+git commit -am "chapter09: use a custom tofu runner image"
+git push
+flux -n flux-system reconcile kustomization tofu-controller --with-source
+```
+
+The image must be pullable by the cluster before you reconcile. The first push
+to GHCR creates the package as **private**, which surfaces later as the runner
+pod stuck in `ErrImagePull` — make it public under the package's settings, or
+attach an `imagePullSecret` to the `tf-runner` service account.
 
 ### 4. Supply the non-secret environment values
 
@@ -302,6 +316,23 @@ authentication error that points nowhere near the cause:
 ```bash
 kubectl -n flux-system get configmap azure-environment -o jsonpath='{.data}'
 ```
+
+The sample application needs one value too. `gitops/app/deployment.yaml` names
+its image `weather-app` and leaves the registry to the `images:` transformer in
+`gitops/app/kustomization.yaml`, because an ACR name carries a random suffix
+and is regenerated on every rebuild. Point it at a registry this cluster can
+pull from -- the Chapter 8 ACR if you still have it -- then commit and push:
+
+```bash
+ACR=$(az acr list -g gitops-ch08-rg --query "[0].loginServer" -o tsv)
+sed -i.bak "s|newName: [^ ]*|newName: $ACR/weather-app|" \
+  chapter09/gitops/app/kustomization.yaml
+rm -f chapter09/gitops/app/kustomization.yaml.bak
+git commit -am "chapter09: point weather-app at my registry" && git push
+```
+
+Leave it unset and the infrastructure loop still runs; only the `weather-app`
+Kustomization fails, with the Deployment stuck in `ImagePullBackOff`.
 
 ### 5. Watch the loop run
 
@@ -344,32 +375,56 @@ not reuse the sample text. (If you re-tag or re-push `infra-v1.0.0`, the id
 changes again and any previously-set `approvePlan` stops matching.)
 
 Copy the id exactly, set it as `spec.approvePlan` in
-`terraform/prod-network.yaml`, and commit to `main`. The approval is a
-reviewable change in Git, not a click. When `prod-network` is `Ready`, do the
-same for `prod-data`.
+`terraform/prod-network.yaml`, then commit **and push** it to `main`. The
+approval is a reviewable change in Git, not a click — and Flux reads it from
+the remote, so an approval that stays in your working tree approves nothing.
+When `prod-network` is `Ready`, do the same for `prod-data`.
 
 To change production later: merge the HCL change to `main` (staging applies
-it), move the tag forward, set `ref.tag` in
-`terraform/infra-modules-source.yaml` to the new tag, commit, and approve the
-new plan.
+it), move the tag forward and push it, set `ref.tag` in
+`terraform/infra-modules-source.yaml` to the new tag, commit and push, and
+approve the new plan.
 
 ### 7. Prove drift detection
 
-Change a setting on a subnet the module manages, then wait one interval:
+Change something the module actually sets, then wait one interval. The virtual
+network's tags are the cleanest target: `modules/network/main.tf` assigns
+`tags = local.tags` explicitly, so any out-of-band edit is a difference
+Terraform can see.
 
 ```bash
-az network vnet subnet update \
-  -g gitops-dev-rg --vnet-name gitops-dev-vnet \
-  -n workload --service-endpoints Microsoft.Storage
+az network vnet update -g gitops-dev-rg -n gitops-dev-vnet \
+  --set tags.rogue=drifted
 
-kubectl -n flux-system describe tf/dev-network | grep -A5 Drift
+kubectl -n flux-system get tf dev-network \
+  -o jsonpath='{range .status.conditions[*]}{.type}={.status} ({.reason}){"\n"}{end}'
 ```
 
-`dev-network` reports the drift and, because it is in automation mode, removes
-the service endpoint again. Do the same against `gitops-prod-vnet` and
-`prod-network` reports it, generates a plan, and waits.
+Drift is reported in the object's **conditions**, not in its spec. `describe`
+prints a `Disable Drift Detection` field, but that is the setting going in, not
+the finding coming out -- grepping for it will show you the same line whether
+drift was found or not. What you are looking for is:
 
-Now the counterexample, which is the more instructive of the two:
+```
+Plan=True (TerraformPlannedWithChanges)
+Apply=True (TerraformAppliedSucceed)
+```
+
+`dev-network` is in automation mode, so it removes the tag again -- confirm
+with `az network vnet show -g gitops-dev-rg -n gitops-dev-vnet --query tags`.
+Do the same against `gitops-prod-vnet` and `prod-network` reports it, generates
+a plan, and waits for an approval.
+
+Choose the target deliberately. Adding a service endpoint to the `workload`
+subnet looks like the same experiment and is not: the module declares that
+subnet with `address_prefixes` and nothing else, and in azurerm v5 service
+endpoints are a `service_endpoint` block that the provider leaves alone when
+the configuration omits it. The plan comes back `TerraformPlannedNoChanges`
+and nothing is reverted. An attribute the code never mentions is not drift --
+the same lesson the counterexample below makes with an entire resource.
+
+The same thing happens with a whole resource, which is the more instructive
+form of it:
 
 ```bash
 az network vnet subnet create \
@@ -483,12 +538,13 @@ Private endpoints in particular survive a partial teardown and keep billing.
 | `AADSTS70021: No matching federated identity record` | Namespace or service account name in the federation subject is wrong, **or** the management cluster (Chapter 8) was rebuilt since `identity/` was last applied, so its OIDC issuer URL no longer matches | Subject must be `system:serviceaccount:<ns>:tf-runner`; if the cluster was rebuilt, re-apply `identity/` with the current `TF_VAR_oidc_issuer_url` — see the Prerequisites callout |
 | GitHub Actions `AADSTS700213` on the pull request gate | the `plan` job is not running in the `iac-plan` environment (the credential trusts `…:environment:iac-plan` only), **or** the fork has immutable OIDC subject claims enabled, so GitHub's subject prefix is `repo:owner@ownerId/repo@repoId`, not `repo:owner/repo` | keep `environment: iac-plan` on the job and match `TF_VAR_ci_environment`; check `gh api /repos/<owner>/<repo>/actions/oidc/customization/sub --jq .sub_claim_prefix` and set `TF_VAR_github_oidc_subject_prefix` before re-applying `identity/` |
 | `plan` job waits forever | the `iac-plan` environment requires a reviewer | approve the deployment in the pull request's checks view; that approval is the gate |
-| Authentication fails with an empty client id | `azure-environment` ConfigMap built from unset variables | Re-run the exports at the end of step 1, then recreate the ConfigMap |
+| Runner pod is `Running` but its Terraform object sits at `Initializing`, and the controller logs `connect: connection refused` on `:30000` | Step 4 was skipped. The runner *container* never started because the `azure-environment` ConfigMap it mounts does not exist — a `Running` pod is not the same as a started container | `kubectl -n flux-system get events \| grep tf-runner` shows `Error: configmap "azure-environment" not found`. Create it as in step 4; the runners recover on their own |
+| Authentication fails with an empty client id | The `azure-environment` ConfigMap exists but was built from unset variables | `kubectl -n flux-system get configmap azure-environment -o jsonpath='{.data}'`. Build it from `tofu -chdir=chapter09/identity output` rather than from shell exports, which a new shell has lost |
 | `dev-data` stuck in `Unknown` | `dev-network` has not written its outputs Secret yet | `kubectl -n flux-system describe tf/dev-network` |
 | Variables from the outputs Secret are empty | Output names and variable names differ | Match them, or map with `varsFrom[].varsKeys` |
 | Application is healthy but cannot reach storage | Private DNS zone missing or not linked to the vnet | `modules/data` creates `privatelink.blob.core.windows.net` and links it; check the link exists for the right vnet |
 | State locked after a runner was evicted | Lease left behind | `tfctl force-unlock`; do not set `forceUnlock: auto` in production |
-| Terraform object never leaves `Reconciliation in progress` | Runner pod cannot reach port 30000 | Check NetworkPolicy; `cluster.networkPolicy` in the FluxInstance |
+| Terraform object never leaves `Reconciliation in progress` | The controller cannot reach the runner on port 30000 | Check the runner container's state and events first — a missing `azure-environment` ConfigMap is the usual cause. Only once the container is genuinely up is `cluster.networkPolicy` in the FluxInstance worth suspecting |
 | `prod-network` keeps asking for a new approval after every approval commit | The object plans from the same GitRepository its manifest lives in, so the approval commit changes the plan id ([#1878](https://github.com/flux-iac/tofu-controller/issues/1878)) | `sourceRef` must be `infra-modules`, pinned to a tag; copy the id exactly, it is compared as a whole string |
 | `infra-modules` not Ready: `couldn't find remote ref` | The tag does not exist in the repository `spec.url` points at | `git tag infra-v1.0.0 && git push origin infra-v1.0.0` in your fork |
 | HelmRelease install fails: `namespaces "infra-dev" not found` | A namespace in `allowedNamespaces` does not exist yet | `flux/namespaces.yaml` must be listed before `tofu-controller.yaml` in `flux/kustomization.yaml` |
@@ -496,6 +552,14 @@ Private endpoints in particular survive a partial teardown and keep billing.
 | `tofu init` at the terminal: `AzureCLICredential: ERROR: Please specify only one of subscription and tenant, not both` | `ARM_TENANT_ID` and `ARM_SUBSCRIPTION_ID` are still exported from step 1, conflicting with the Azure CLI fallback a local (non-OIDC) `backend.hcl` init uses | `unset ARM_TENANT_ID ARM_SUBSCRIPTION_ID ARM_CLIENT_ID` in that shell, then retry |
 | Conftest reports `will be destroyed` but the check stays green | `warn` rules do not fail Conftest by default | The workflow passes `--fail-on-warn` for staging and prod |
 | `infrastructure` Kustomization never becomes Ready | Something in `chapter09/terraform` cannot reach Ready | Health checks name `dev-network` and `dev-data` only. Do not add `wait: true`: it would health-check the production objects, which hold at plan by design. Objects that need another cloud belong in `examples/` |
+| `grep: chapter09/terraform: No such file or directory` | The step 6 substitution is relative to the repository root; you are in your home directory or in `chapter09/` | `cd` to the repository root first — the `cd ../..` in that block assumes you are coming from `chapter09/identity` |
+| `storage_account_name = ""` after the substitution | `sed` ran with `$STATE_ACCOUNT` unset, so the placeholder was replaced with nothing; a new shell loses the step 1 exports | `STATE_ACCOUNT=$(tofu -chdir=chapter09/identity output -raw state_storage_account_name)`, then re-run the substitution |
+| The substitution matches nothing, but `*.bak` files are lying around | It already ran. `sed -i.bak` kept the pre-substitution originals and the `find chapter09 -name '*.bak' -delete` line was skipped | The real files already hold the account name; just run the `find … -delete`. `*.bak` is gitignored, so none of it was ever committed |
+| `docker push` to ghcr.io: `failed to fetch anonymous token … 403 Forbidden` | Docker holds no `ghcr.io` credential, so it requested an anonymous token — anonymous tokens cannot carry `push` scope | `gh auth refresh -h github.com -s write:packages,read:packages`, then `gh auth token \| docker login ghcr.io -u <your-user> --password-stdin` |
+| `docker push` still 403, now on the `manifests/` PUT | The login worked, but the scope was granted after that attempt started: GHCR evaluates scopes when it issues the push token, so an in-flight push keeps the old one | Simply retry the push once `gh auth status` lists `write:packages`. If it persists, `docker login` again — a credential captured before the refresh is the other cause |
+| Runner pod `ErrImagePull` on your own image | The first push creates the GHCR package as **private**, and the cluster pulls anonymously | Make it public under the package's settings, or attach an `imagePullSecret` to the `tf-runner` service account |
+| `ResourceExhausted: trying to send message larger than max (… vs 4194304)` | The controller streams the whole plan back from the runner over gRPC, and the chart caps a message at 4 MB. A plan for a handful of resources already exceeds that once the provider schema is included | Raise `runner.grpc.maxMessageSize` in the HelmRelease — this chapter sets `16` — then commit, push and reconcile |
+| The controller rolls, but nothing reconciles and the new pod logs `Attempting to acquire leader lease` | The outgoing pod still holds the lease. `--graceful-shutdown-timeout` is 240s, and a runner caught mid-apply can stretch it well past that | Wait it out, or `kubectl -n flux-system delete pod <old-controller-pod> --force --grace-period=0` |
 
 ---
 
