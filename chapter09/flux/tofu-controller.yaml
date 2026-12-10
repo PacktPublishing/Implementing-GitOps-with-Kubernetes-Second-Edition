@@ -51,6 +51,15 @@ spec:
       #   repository: ghcr.io/<your-org>/tofu-runner
       #   tag: v0.16.5
 
+      grpc:
+        # The controller streams the whole plan back from the runner over
+        # gRPC, and the chart's default ceiling is 4 MB. A plan for a handful
+        # of resources already renders larger than that once the provider
+        # schema is included, and the object fails with
+        # `ResourceExhausted: trying to send message larger than max`.
+        # Raise it rather than trimming the plan.
+        maxMessageSize: 16
+
       serviceAccount:
         # An allowlist by construction, not by enforcement. The chart renders
         # the tf-runner ServiceAccount (and its token Secret) only into these

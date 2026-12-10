@@ -15,7 +15,7 @@ resources:
 images:
 - name: weather-app
   newName: gitopsch08XXXXXX.azurecr.io/weather-app # {"$imagepolicy": "flux-system:weather-app:name"}
-  newTag: 2.0.3 # {"$imagepolicy": "flux-system:weather-app:tag"}
+  newTag: 2.0.2 # {"$imagepolicy": "flux-system:weather-app:tag"}
 
 patches:
 - path: deployment-patch.yaml

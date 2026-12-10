@@ -22,7 +22,8 @@
 #     -t ghcr.io/<your-org>/tofu-runner:${TF_CONTROLLER_VERSION} .
 # -----------------------------------------------------------------------------
 
-ARG BASE_IMAGE
+ARG TF_CONTROLLER_VERSION=v0.16.5
+ARG BASE_IMAGE=ghcr.io/flux-iac/tf-runner:${TF_CONTROLLER_VERSION}-base
 ARG TOFU_VERSION=1.12.9
 
 FROM ghcr.io/opentofu/opentofu:${TOFU_VERSION}-minimal AS tofu

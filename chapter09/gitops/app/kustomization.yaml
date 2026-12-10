@@ -4,3 +4,21 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - deployment.yaml
+
+# deployment.yaml names the image `weather-app` and nothing else, exactly as
+# the Chapter 8 base does. The registry is filled in here, because its name is
+# not stable: the ACR carries a random suffix that is regenerated on every
+# `terraform apply` from empty state, so it cannot be committed to a manifest
+# that every reader shares.
+#
+# Point newName at the registry holding your own build -- the Chapter 8 ACR if
+# you still have it (`az acr list -g gitops-ch08-rg --query "[0].loginServer"
+# -o tsv`), or any registry the cluster can pull from.
+#
+# No $imagepolicy markers here, unlike Chapter 8: this chapter installs no
+# ImageUpdateAutomation, so a marker would suggest an automation that does not
+# exist.
+images:
+  - name: weather-app
+    newName: gitopsch08XXXXXX.azurecr.io/weather-app
+    newTag: "2.0.2"
