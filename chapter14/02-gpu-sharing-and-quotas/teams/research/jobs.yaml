@@ -1,0 +1,60 @@
+# Three inference batch jobs, one GPU each. The queue-name label hands them to Kueue,
+# which suspends them on creation and starts them only when the team's quota admits them.
+# Do not set spec.suspend in Git: Kueue owns that field, and Argo CD would fight it.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: batch-inference-1
+  labels:
+    kueue.x-k8s.io/queue-name: gpu
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: infer
+          image: busybox:1.37
+          command: ["sh", "-c", "echo running on a simulated GPU; sleep 3600"]
+          resources:
+            requests: {cpu: 50m, memory: 32Mi, nvidia.com/gpu: 1}
+            limits: {memory: 32Mi, nvidia.com/gpu: 1}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: batch-inference-2
+  labels:
+    kueue.x-k8s.io/queue-name: gpu
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: infer
+          image: busybox:1.37
+          command: ["sh", "-c", "echo running on a simulated GPU; sleep 3600"]
+          resources:
+            requests: {cpu: 50m, memory: 32Mi, nvidia.com/gpu: 1}
+            limits: {memory: 32Mi, nvidia.com/gpu: 1}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: batch-inference-3
+  labels:
+    kueue.x-k8s.io/queue-name: gpu
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: infer
+          image: busybox:1.37
+          command: ["sh", "-c", "echo running on a simulated GPU; sleep 3600"]
+          resources:
+            requests: {cpu: 50m, memory: 32Mi, nvidia.com/gpu: 1}
+            limits: {memory: 32Mi, nvidia.com/gpu: 1}
+

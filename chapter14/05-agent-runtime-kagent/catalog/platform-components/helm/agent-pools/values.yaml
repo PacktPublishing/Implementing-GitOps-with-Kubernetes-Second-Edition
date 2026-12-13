@@ -1,0 +1,10 @@
+---
+namespace: {}
+teams: []
+replicas: 1
+workerImage: ghcr.io/kagent-dev/substrate/ateworker-gvisor:v1.0.0
+snapshotLocation: s3://ate-snapshots/kagent/
+# Workers host many sandboxed actors; small requests keep three pools within a laptop's memory.
+resources:
+  requests: {cpu: 250m, memory: 512Mi}
+  limits: {cpu: "2", memory: 2Gi}

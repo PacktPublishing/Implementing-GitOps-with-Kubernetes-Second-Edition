@@ -1,0 +1,20 @@
+---
+# kagent 1.0: the agent control plane on Agent Substrate, its PostgreSQL, and the
+# platform's ModelConfigs - one per data class, each pointing at its gateway listener.
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: kagent
+  annotations:
+    kubara.io/category: ai
+spec:
+  chartPath: kagent
+  status: disabled
+  clusterTypes: [hub, spoke]
+  configSchema:
+    type: object
+    properties:
+      model:
+        type: string
+        default: qwen2.5:1.5b
+        description: Model name the platform ModelConfigs send to the gateway.

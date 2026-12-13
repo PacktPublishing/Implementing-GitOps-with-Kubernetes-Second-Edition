@@ -1,0 +1,65 @@
+# AgentClaim: the intent of an agent in a few fields. The composition below turns it into a
+# kagent 1.0 Agent. The defaults live here once instead of in every agent: which platform
+# model belongs to which data class and tier, and which Harness runs it.
+apiVersion: kro.run/v1alpha1
+kind: ResourceGraphDefinition
+metadata:
+  name: agentclaim
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  schema:
+    apiVersion: v1alpha1
+    kind: AgentClaim
+    spec:
+      team: string | required=true
+      dataClass: string | required=true
+      modelTier: string | default="onprem"
+      description: string | default="Created through an AgentClaim"
+      instructions: string | required=true
+    status:
+      agentReady: ${agent.status.conditions.exists(c, c.type == "Ready" && c.status == "True")}
+      model: ${agent.spec.template.inline.modelConfig.name}
+  resources:
+    - id: agent
+      template:
+        apiVersion: api.kagent.dev/v1alpha3
+        kind: Agent
+        metadata:
+          name: ${schema.metadata.name}
+          namespace: ${schema.metadata.namespace}
+          labels:
+            kubara.io/team: ${schema.spec.team}
+            data-class: ${schema.spec.dataClass}
+            kubara.io/created-by: agentclaim
+        spec:
+          # The platform's Harness and WorkerPool in the team namespace (service agent-pools).
+          harnessRef:
+            name: kagent
+          template:
+            inline:
+              description: ${schema.spec.description}
+              modelConfig:
+                # public tier -> llm-public; otherwise the model of the claim's data class.
+                # (quoted: the CEL ternary contains ": ", which YAML would read as a mapping)
+                name: '${schema.spec.modelTier == "public" ? "llm-public" : "llm-" + schema.spec.dataClass}'
+                namespace: kagent
+              systemPrompt: ${schema.spec.instructions}
+---
+# kro's controller needs permission for every kind a ResourceGraphDefinition manages,
+# including the instance kind it generates itself (AgentClaim). In aggregation mode,
+# kro is not even allowed to watch its own AgentClaims without this.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kro:agent-platform-api
+  labels:
+    rbac.kro.run/aggregate-to-controller: "true"
+rules:
+  - apiGroups: ["kro.run"]
+    resources: ["agentclaims", "agentclaims/status", "agentclaims/finalizers"]
+    verbs: ["*"]
+  - apiGroups: ["api.kagent.dev"]
+    resources: ["agents"]
+    verbs: ["*"]

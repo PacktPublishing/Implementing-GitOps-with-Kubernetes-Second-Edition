@@ -1,0 +1,11 @@
+---
+namespace: {}
+sharingMode: exclusive
+replicas: 4
+gpu-operator:
+  # Drivers come with the node OS image (layer 0), not from the operator.
+  driver:
+    enabled: false
+  dcgmExporter:
+    serviceMonitor:
+      enabled: true

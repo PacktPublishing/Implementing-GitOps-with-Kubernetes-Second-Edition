@@ -1,0 +1,33 @@
+---
+# Local stand-in for real GPUs: advertises nvidia.com/gpu as an extended resource
+# on every node. The sharing mode works like the GPU Operator's time-slicing:
+# one physical GPU is advertised as <replicas> schedulable GPUs.
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: gpu-simulator
+  annotations:
+    kubara.io/category: gpu
+spec:
+  chartPath: gpu-simulator
+  status: disabled
+  clusterTypes: [hub, spoke]
+  configSchema:
+    type: object
+    properties:
+      gpusPerNode:
+        type: integer
+        default: 1
+        description: Physical GPUs to simulate per node.
+      gpuClass:
+        type: string
+        default: sim-h100
+        description: Value of the gpu-class node label that Kueue ResourceFlavors select on.
+      sharingMode:
+        type: string
+        enum: [exclusive, time-slicing]
+        default: exclusive
+      replicas:
+        type: integer
+        default: 4
+        description: With time-slicing, each GPU is advertised this many times.

@@ -1,0 +1,93 @@
+{{- $ann := dict "argocd.argoproj.io/sync-wave" "1" "argocd.argoproj.io/sync-options" "SkipDryRunOnMissingResource=true" }}
+# One Gateway, one listener per data class. Network policy decides which namespace may
+# reach which port; the route behind each listener decides where a prompt may go.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: model-gateway
+  annotations: {{- toYaml $ann | nindent 4 }}
+spec:
+  gatewayClassName: agentgateway
+  listeners:
+    {{- range $class, $port := .Values.listeners }}
+    - name: llm-{{ $class }}
+      protocol: HTTP
+      port: {{ $port }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+    {{- end }}
+---
+# On-premises model, served by the ML team (example 03).
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: onprem
+  annotations: {{- toYaml $ann | nindent 4 }}
+spec:
+  ai:
+    provider:
+      openai: {}
+      host: {{ .Values.onpremModelHost }}
+      port: {{ .Values.onpremModelPort }}
+      path: /v1/chat/completions
+{{- if eq .Values.publicProvider "openrouter" }}
+---
+# External provider. Attached only to the public listener.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: openrouter
+  annotations: {{- toYaml $ann | nindent 4 }}
+spec:
+  ai:
+    provider:
+      openai:
+        model: {{ .Values.openrouterModel }}
+      host: openrouter.ai
+      port: 443
+      path: /api/v1/chat/completions
+  policies:
+    auth:
+      secretRef:
+        name: openrouter-secret
+    tls:
+      sni: openrouter.ai
+---
+# Git holds a reference to the key, never the key. The value lives in OpenBao.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: openrouter-secret
+spec:
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: {{ .Values.secretStore }}
+  target:
+    name: openrouter-secret
+  data:
+    - secretKey: Authorization
+      remoteRef:
+        key: agentgateway/openrouter
+        property: apiKey
+{{- end }}
+{{- range $class, $port := .Values.listeners }}
+{{- $backend := "onprem" }}
+{{- if and (eq $class "public") (eq $.Values.publicProvider "openrouter") }}{{ $backend = "openrouter" }}{{ end }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: llm-{{ $class }}
+  annotations: {{- toYaml $ann | nindent 4 }}
+spec:
+  parentRefs:
+    - name: model-gateway
+      sectionName: llm-{{ $class }}
+  rules:
+    - backendRefs:
+        - name: {{ $backend }}
+          group: agentgateway.dev
+          kind: AgentgatewayBackend
+{{- end }}

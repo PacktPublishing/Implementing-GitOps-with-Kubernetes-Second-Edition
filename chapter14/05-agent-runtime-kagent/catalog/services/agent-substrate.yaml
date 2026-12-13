@@ -1,0 +1,19 @@
+---
+# Agent Substrate, part 2: CRDs, atelet, API server, controller, router, egress gateway,
+# credential provider, and RustFS for snapshots, in the namespace ate-system.
+#
+# Substrate expects its release to be called "substrate" (it only names its objects plainly -
+# api, atenet-router, idp - for that release name) and its namespace to be "ate-system" (the
+# worker binary has that default built in). kubara names every release and namespace after the
+# service, so this service does not install the charts itself: it delivers Argo CD Applications
+# that install the upstream charts with exactly those names. Still one commit, still GitOps.
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: agent-substrate
+  annotations:
+    kubara.io/category: ai
+spec:
+  chartPath: agent-substrate
+  status: disabled
+  clusterTypes: [hub, spoke]

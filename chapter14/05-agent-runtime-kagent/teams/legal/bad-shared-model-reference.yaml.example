@@ -1,0 +1,17 @@
+# Used by 3-policy-rejects-public-model.sh, attempt 2: the confidential team references the
+# platform's llm-public ModelConfig. Admission accepts the Agent, but kagent refuses to
+# compile it: llm-public only allows namespaces labeled data-class=public or internal.
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: contract-review-public
+spec:
+  harnessRef:
+    name: kagent
+  template:
+    inline:
+      description: Tries to use the public model from a confidential namespace.
+      modelConfig:
+        name: llm-public
+        namespace: kagent
+      systemPrompt: Summarize the clause.

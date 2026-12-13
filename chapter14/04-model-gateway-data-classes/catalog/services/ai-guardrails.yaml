@@ -1,0 +1,22 @@
+---
+# Kyverno policies that keep data classes apart. Needs the kyverno service from the general catalog.
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: ai-guardrails
+  annotations:
+    kubara.io/category: security
+spec:
+  chartPath: ai-guardrails
+  status: disabled
+  clusterTypes: [hub, spoke]
+  configSchema:
+    type: object
+    properties:
+      gatewayNamespace:
+        type: string
+        default: agentgateway
+      kagentPolicies:
+        type: boolean
+        default: false
+        description: Also validate kagent ModelConfigs (enable once kagent's CRDs exist, see example 05).

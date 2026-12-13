@@ -1,0 +1,19 @@
+# Platform team: GPU quotas per team. Copied to platform-configs/<hub>/helm/kueue/values-quotas.yaml.
+# kubara's ApplicationSet picks up every values-*.yaml next to the generated values.
+resourceFlavors:
+  - name: sim-h100
+    nodeLabels:
+      gpu-class: sim-h100
+clusterQueues:
+  - name: team-legal
+    team: legal
+    cohort: inference
+    flavor: sim-h100
+    gpu: 2
+    borrowingLimit: 0     # confidential team: never borrows
+  - name: team-research
+    team: research
+    cohort: inference
+    flavor: sim-h100
+    gpu: 1
+    borrowingLimit: 1     # may borrow one idle GPU from the cohort

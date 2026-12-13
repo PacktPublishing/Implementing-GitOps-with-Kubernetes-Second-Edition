@@ -1,0 +1,10 @@
+---
+apiVersion: v2
+name: gpu-simulator
+description: Advertises simulated nvidia.com/gpu capacity on kind nodes
+type: application
+version: 0.1.0
+dependencies:
+  - name: template-library
+    repository: file://../template-library
+    version: 0.5.0

@@ -1,0 +1,29 @@
+# Chapter 14 examples: GitOps for AI Workloads and Agentic Engineering Platforms
+
+> Runnable, local examples for an AI platform built with GitOps: kubara v0.19, Argo CD, kind, GPU sharing with Kueue, model promotion with an evaluation gate, a model gateway (agentgateway) with one listener per data class, Kyverno guardrails, kagent 1.0 on Agent Substrate (gVisor-sandboxed agents), and a software factory with a kro platform API (AgentClaim). CPU only. No cloud or GitHub account needed.
+
+Every change in these examples is a Git commit. The GitOps engine (Argo CD) is the only actor that applies it. Coding agents should start with AGENTS.md, which lists the run order, the steps that need a human, and the rules.
+
+## Start here
+
+- [AGENTS.md](AGENTS.md): guide for coding agents. Run order, human-only steps, rules, troubleshooting
+- [README.md](README.md): overview, prerequisites, how the examples map to the chapter's four layers
+- [doctor.sh](doctor.sh): preflight checks (`--json` for machine-readable output)
+- [status.sh](status.sh): which examples are applied and where to resume (`--json`)
+
+## Examples
+
+- [00 local hub](00-local-hub/README.md): kubara hub on kind, Argo CD, and a local Gitea as the source of truth
+- [01 engine contract](01-engine-contract/README.md): platform capability, team workload, security patch, and rollback as commits. Team onboarding with data classes
+- [02 GPUs and quotas](02-gpu-sharing-and-quotas/README.md): simulated GPUs, exclusive vs. time-slicing, Kueue quotas with borrowing in a cohort
+- [03 inference as a service](03-inference-as-a-service/README.md): models pinned by digest, PostSync evaluation gate, promotion dev to staging to prod, rollback by revert
+- [04 model gateway and data classes](04-model-gateway-data-classes/README.md): agentgateway listeners per data class, generated NetworkPolicies, OpenRouter key in OpenBao
+- [05 agent runtime](05-agent-runtime-kagent/README.md): Agent Substrate and kagent 1.0 installed through GitOps, platform ModelConfigs per data class, AI SRE agent over A2A
+- [06 software factory](06-software-factory/README.md): AgentClaim platform API with kro, Kyverno ValidatingPolicy guardrails, a factory that commits only after a CI dry run
+- [07 end to end](07-end-to-end-two-data-classes/README.md): one request, two data classes, six enforcement points, all decided in Git
+
+## Optional
+
+- [lib.sh](lib.sh): shared helpers (commit_and_push, wait_app, set_service, add_catalog)
+- [kubara documentation index for LLMs](https://docs.kubara.io/v0.19.0/llms.txt)
+- [kagent](https://kagent.dev) and [Agent Substrate](https://github.com/kagent-dev/substrate)

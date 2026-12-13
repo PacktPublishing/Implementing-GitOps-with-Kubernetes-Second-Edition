@@ -1,0 +1,194 @@
+{{- /*
+Agent Substrate bootstrap, run once before the pod-certificate controller starts
+(sync wave -1). It creates what the Substrate charts mount but do not render:
+
+  * the CA pools service-dns-ca-pool, pod-identity-ca-pool, postgres-ca-pool
+    (podcertificate-controller-system), actor-id-ca-pool and egress-mitm-ca-pool
+    (ate-system), and the JWT authority pool actor-id-jwt-pool (ate-system),
+  * the trust anchors derived from them (actor-id-ca-certs and the ClusterTrustBundles
+    that the Substrate pods and PostgreSQL project),
+  * the ConfigMap ate-api-authentication and the RustFS credentials Secret.
+
+Key material never goes into Git. A pool that exists is kept: a regenerated root would
+orphan every certificate issued from it. Re-running the Job is a no-op.
+
+Adapted from the Giant Swarm Agent Platform (helm/agent-platform-connectivity/templates/
+substrate/bootstrap.yaml, Apache License 2.0) and kagent's installer
+(go/core/pkg/install/substrate_init.go, Apache License 2.0).
+*/ -}}
+{{- $ns := .Values.substrateNamespace }}
+{{- $pc := .Release.Namespace }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: substrate-bootstrap
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ch14:substrate-bootstrap
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+rules:
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list, create, patch]
+  - apiGroups: [""]
+    resources: [secrets, configmaps]
+    verbs: [get, list, create, patch, update]
+  - apiGroups: [certificates.k8s.io]
+    resources: [clustertrustbundles]
+    verbs: [get, list, create, patch, update]
+  - apiGroups: [certificates.k8s.io]
+    resources: [signers]
+    resourceNames: ["servicedns.podcert.ate.dev/*", "podidentity.podcert.ate.dev/*", "postgres.podcert.ate.dev/*"]
+    verbs: [attest]
+  - nonResourceURLs: [/.well-known/openid-configuration]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ch14:substrate-bootstrap
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ch14:substrate-bootstrap
+subjects:
+  - kind: ServiceAccount
+    name: substrate-bootstrap
+    namespace: {{ $pc }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  # A new chart version renders a new Job; an unchanged one is never re-run.
+  name: substrate-bootstrap-{{ .Chart.Version | replace "." "-" }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  backoffLimit: 4
+  template:
+    spec:
+      serviceAccountName: substrate-bootstrap
+      restartPolicy: OnFailure
+      volumes:
+        - name: work
+          emptyDir:
+            medium: Memory
+      initContainers:
+        - name: mint
+          image: {{ .Values.images.openssl }}
+          volumeMounts: [{name: work, mountPath: /work}]
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              ca_pool() {
+                mkdir -p "/work/$1"
+                if [ "${2:-}" = "ec" ]; then
+                  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "/work/$1/key.pem"
+                else
+                  openssl genpkey -algorithm ed25519 -out "/work/$1/key.pem"
+                fi
+                openssl req -x509 -new -key "/work/$1/key.pem" -days 365 -subj "/CN=$(openssl rand -hex 12)" \
+                  -addext basicConstraints=critical,CA:TRUE \
+                  -addext keyUsage=critical,digitalSignature,keyCertSign -out "/work/$1/cert.pem"
+                openssl pkcs8 -topk8 -nocrypt -in "/work/$1/key.pem" -outform DER -out "/work/$1/key.der"
+                openssl x509 -in "/work/$1/cert.pem" -outform DER -out "/work/$1/cert.der"
+              }
+              jwt_pool() {
+                mkdir -p "/work/$1"
+                openssl ecparam -name prime256v1 -genkey -noout -out "/work/$1/sec1.pem"
+                openssl pkcs8 -topk8 -nocrypt -in "/work/$1/sec1.pem" -outform DER -out "/work/$1/key.der"
+                openssl ec -in "/work/$1/sec1.pem" -pubout -outform DER -out "/work/$1/pub.der" 2>/dev/null
+              }
+              ca_pool service-dns-ca-pool
+              ca_pool pod-identity-ca-pool
+              ca_pool postgres-ca-pool
+              ca_pool actor-id-ca-pool
+              ca_pool egress-mitm-ca-pool ec
+              jwt_pool actor-id-jwt-pool
+              echo "candidates minted"
+      containers:
+        - name: apply
+          image: {{ .Values.images.kubectl }}
+          volumeMounts: [{name: work, mountPath: /work}]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 256Mi}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              ns={{ $ns | quote }}; pc={{ $pc | quote }}; kagent_ns={{ .Values.kagentNamespace | quote }}
+              b64() { base64 < "$1" | tr -d '\n'; }
+              b64url() { base64 < "$1" | tr -d '\n=' | tr '/+' '_-'; }
+              for n in "$ns" "$pc" "$kagent_ns"; do
+                kubectl get namespace "$n" >/dev/null 2>&1 || kubectl create namespace "$n" >/dev/null
+              done
+              # Substrate's API admits clients only from opted-in namespaces.
+              kubectl label namespace "$kagent_ns" ate.dev/api-access=true --overwrite >/dev/null
+              ca_pool() {
+                if kubectl -n "$1" get secret "$2" >/dev/null 2>&1; then echo "CA pool $1/$2: present, kept"; return; fi
+                pool=$(jq -cn --arg key "$(b64 "/work/$2/key.der")" --arg der "$(b64 "/work/$2/cert.der")" \
+                  '{CAs: [{ID: "1", SigningKeyPKCS8: $key, RootCertificateDER: $der}], ActiveForSigning: "1"}')
+                kubectl -n "$1" create secret generic "$2" --type=kubernetes.io/tls --from-literal=pool="$pool" \
+                  --from-file=tls.crt="/work/$2/cert.pem" --from-file=tls.key="/work/$2/key.pem" >/dev/null
+                echo "CA pool $1/$2: created"
+              }
+              jwt_pool() {
+                if kubectl -n "$1" get secret "$2" >/dev/null 2>&1; then echo "JWT pool $1/$2: present, kept"; return; fi
+                pool=$(jq -cn --arg key "$(b64 "/work/$2/key.der")" \
+                  '{Authorities: [{ID: "1", Algorithm: "ES256", SigningKeyPKCS8: $key}], ActiveForSigning: "1"}')
+                # Public JWKS for the snapshot exchange: the last 64 bytes of the DER public key are X||Y.
+                tail -c 64 "/work/$2/pub.der" > /work/xy; head -c 32 /work/xy > /work/x; tail -c 32 /work/xy > /work/y
+                jwks=$(jq -cn --arg x "$(b64url /work/x)" --arg y "$(b64url /work/y)" \
+                  '{keys: [{kty: "EC", crv: "P-256", x: $x, y: $y, kid: "1", alg: "ES256", use: "sig"}]}')
+                kubectl -n "$1" create secret generic "$2" --from-literal=pool="$pool" --from-literal=jwks="$jwks" >/dev/null
+                echo "JWT pool $1/$2: created"
+              }
+              roots_pem() {
+                kubectl -n "$1" get secret "$2" -o jsonpath='{.data.pool}' | base64 -d | jq -r '.CAs[].RootCertificateDER' \
+                  | while IFS= read -r der; do echo '-----BEGIN CERTIFICATE-----'; printf '%s\n' "$der" | fold -w 64; echo '-----END CERTIFICATE-----'; done
+              }
+              ctb_api=$(kubectl api-resources --api-group=certificates.k8s.io --no-headers | awk '$NF == "ClusterTrustBundle" { print $(NF-2) }' | head -1)
+              [ -n "$ctb_api" ] || { echo "this cluster serves no ClusterTrustBundle - Agent Substrate cannot run here"; exit 1; }
+              trust_bundle() {
+                name="$(printf '%s' "$3" | tr / :):primary-bundle"
+                roots_pem "$1" "$2" > /work/bundle.pem
+                jq -n --arg api "$ctb_api" --arg name "$name" --arg signer "$3" --rawfile bundle /work/bundle.pem \
+                  '{apiVersion: $api, kind: "ClusterTrustBundle", metadata: {name: $name, labels: {"podcert.ate.dev/canarying": "live"}}, spec: {signerName: $signer, trustBundle: $bundle}}' \
+                  | kubectl apply --server-side --force-conflicts --field-manager=ch14-substrate-bootstrap -f - >/dev/null
+                echo "trust bundle $name: applied"
+              }
+              ca_pool "$pc" service-dns-ca-pool
+              ca_pool "$pc" pod-identity-ca-pool
+              ca_pool "$pc" postgres-ca-pool
+              trust_bundle "$pc" service-dns-ca-pool servicedns.podcert.ate.dev/identity
+              trust_bundle "$pc" pod-identity-ca-pool podidentity.podcert.ate.dev/identity
+              trust_bundle "$pc" postgres-ca-pool postgres.podcert.ate.dev/identity
+              jwt_pool "$ns" actor-id-jwt-pool
+              ca_pool "$ns" actor-id-ca-pool
+              ca_pool "$ns" egress-mitm-ca-pool
+              roots_pem "$ns" actor-id-ca-pool > /work/ca.crt
+              kubectl -n "$ns" create secret generic actor-id-ca-certs --from-file=ca.crt=/work/ca.crt --dry-run=client -o yaml \
+                | kubectl apply --server-side --force-conflicts --field-manager=ch14-substrate-bootstrap -f - >/dev/null
+              echo "trust anchor $ns/actor-id-ca-certs: applied"
+              # RustFS (snapshot store) credentials for atelet and the substrate release. Local demo values.
+              kubectl -n "$ns" get secret kagent-rustfs-credentials >/dev/null 2>&1 || \
+                kubectl -n "$ns" create secret generic kagent-rustfs-credentials \
+                  --from-literal=AWS_ACCESS_KEY_ID=rustfsadmin --from-literal=AWS_SECRET_ACCESS_KEY=rustfsadmin >/dev/null
+              # ate-api-server accepts the cluster's ServiceAccount tokens, verified against the apiserver's issuer.
+              if ! kubectl -n "$ns" get configmap ate-api-authentication >/dev/null 2>&1; then
+                issuer=$(kubectl get --raw /.well-known/openid-configuration | jq -r '.issuer // "https://kubernetes.default.svc"')
+                { printf 'jwtProviders:\n- name: kubernetes\n  issuer: %s\n  audiences: [api.%s.svc]\n' "$issuer" "$ns"
+                  case "$issuer" in https://kubernetes.default.svc|https://kubernetes.default.svc.cluster.local)
+                    printf '  certificateAuthorityFile: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt\n  discoveryTokenFile: /var/run/secrets/kubernetes.io/serviceaccount/token\n';; esac
+                } > /work/authentication.yaml
+                kubectl -n "$ns" create configmap ate-api-authentication --from-file=authentication.yaml=/work/authentication.yaml >/dev/null
+                echo "authentication config: created (issuer $issuer)"
+              fi
+              echo "Agent Substrate bootstrap complete"

@@ -1,0 +1,7 @@
+---
+namespace: {}
+# Filled in by platform-configs/<cluster>/helm/team-onboarding/values.generated.yaml
+repoURL: ""
+targetRevision: main
+project: default
+teamsPath: teams

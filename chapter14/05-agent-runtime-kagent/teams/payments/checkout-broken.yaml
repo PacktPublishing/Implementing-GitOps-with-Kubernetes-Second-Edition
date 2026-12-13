@@ -1,0 +1,20 @@
+# A workload that crash-loops on purpose, so the AI SRE agent has something to investigate.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: checkout}
+  template:
+    metadata:
+      labels: {app: checkout}
+    spec:
+      containers:
+        - name: checkout
+          image: busybox:1.37
+          command: ["sh", "-c", "echo 'FATAL: environment variable PAYMENT_API_URL is not set'; exit 1"]
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 32Mi}

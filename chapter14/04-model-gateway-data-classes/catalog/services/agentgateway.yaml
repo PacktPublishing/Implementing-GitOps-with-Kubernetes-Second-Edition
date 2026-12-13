@@ -1,0 +1,30 @@
+---
+# The model gateway: one listener per data class, routes to on-premises or external models.
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: agentgateway
+  annotations:
+    kubara.io/category: ai
+spec:
+  chartPath: agentgateway
+  status: disabled
+  clusterTypes: [hub, spoke]
+  configSchema:
+    type: object
+    properties:
+      onpremModelHost:
+        type: string
+        default: contract-llm.ml-prod.svc.cluster.local
+        description: OpenAI-compatible model server inside the data center.
+      onpremModelPort:
+        type: integer
+        default: 11434
+      publicProvider:
+        type: string
+        enum: [onprem, openrouter]
+        default: onprem
+        description: Backend of the public listener. openrouter needs an API key in OpenBao (see the example README).
+      openrouterModel:
+        type: string
+        default: openai/gpt-4o-mini

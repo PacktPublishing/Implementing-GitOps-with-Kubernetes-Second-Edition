@@ -1,0 +1,7 @@
+---
+namespace: {}
+kro:
+  rbac:
+    # Least privilege: kro may only manage what ClusterRoles labeled
+    # rbac.kro.run/aggregate-to-controller grant (see agent-platform-api).
+    mode: aggregation

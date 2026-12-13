@@ -1,0 +1,10 @@
+# Stage prod of the contract-llm endpoint. Promotion changes model.env, nothing else.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../models/contract-llm/base
+  - team.yaml
+configMapGenerator:
+  - name: model
+    envs:
+      - model.env

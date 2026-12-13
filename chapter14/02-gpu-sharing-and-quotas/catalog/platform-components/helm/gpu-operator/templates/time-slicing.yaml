@@ -1,0 +1,19 @@
+{{- if eq .Values.sharingMode "time-slicing" }}
+# Passed to the device plugin through gpu-operator.devicePlugin.config (see values.generated.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: time-slicing-config
+data:
+  any: |-
+    version: v1
+    flags:
+      migStrategy: none
+    sharing:
+      timeSlicing:
+        renameByDefault: false
+        failRequestsGreaterThanOne: true
+        resources:
+          - name: nvidia.com/gpu
+            replicas: {{ .Values.replicas }}
+{{- end }}

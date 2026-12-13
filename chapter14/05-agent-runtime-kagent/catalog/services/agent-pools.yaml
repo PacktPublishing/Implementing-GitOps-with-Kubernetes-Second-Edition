@@ -1,0 +1,25 @@
+---
+# One Substrate WorkerPool and one Harness per team namespace that runs agents.
+# kagent resolves an Agent's Harness and WorkerPool in the Agent's own namespace.
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: agent-pools
+  annotations:
+    kubara.io/category: ai
+spec:
+  chartPath: agent-pools
+  status: disabled
+  clusterTypes: [hub, spoke]
+  configSchema:
+    type: object
+    properties:
+      teams:
+        type: array
+        default: []
+        items:
+          type: string
+        description: Team namespaces that get a WorkerPool and the Harness "kagent".
+      replicas:
+        type: integer
+        default: 1

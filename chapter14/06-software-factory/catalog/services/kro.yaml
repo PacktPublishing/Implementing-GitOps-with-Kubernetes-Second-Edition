@@ -1,0 +1,11 @@
+---
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: kro
+  annotations:
+    kubara.io/category: platform
+spec:
+  chartPath: kro
+  status: disabled
+  clusterTypes: [hub, spoke]
