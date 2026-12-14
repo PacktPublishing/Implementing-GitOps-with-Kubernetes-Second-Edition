@@ -6,6 +6,15 @@ namespace:
     stage: "{{ .cluster.stage }}"
 onpremModelHost: "{{ $cfg.onpremModelHost | default "contract-llm.ml-prod.svc.cluster.local" }}"
 onpremModelPort: {{ $cfg.onpremModelPort | default 11434 }}
-publicProvider: "{{ $cfg.publicProvider | default "onprem" }}"
-openrouterModel: "{{ $cfg.openrouterModel | default "openai/gpt-4o-mini" }}"
+{{- $provider := $cfg.publicProvider | default "onprem" }}
+{{- $presets := dict "openrouter" (dict "host" "openrouter.ai" "path" "/api/v1/chat/completions") }}
+{{- $preset := get $presets $provider | default dict }}
+publicProvider: "{{ if eq $provider "openrouter" }}openai-compatible{{ else }}{{ $provider }}{{ end }}"
+external:
+  # the name chosen in config.yaml; also the OpenBao path kv/agentgateway/<name>
+  name: "{{ $provider }}"
+  model: "{{ $cfg.externalModel | default "" }}"
+  host: "{{ $cfg.externalHost | default ($preset.host | default "") }}"
+  port: {{ $cfg.externalPort | default 443 }}
+  path: "{{ $cfg.externalPath | default ($preset.path | default "/v1/chat/completions") }}"
 secretStore: "{{ .cluster.name }}-{{ .cluster.stage }}"

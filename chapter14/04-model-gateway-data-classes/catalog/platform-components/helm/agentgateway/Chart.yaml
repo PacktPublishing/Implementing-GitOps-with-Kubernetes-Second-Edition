@@ -3,7 +3,7 @@ apiVersion: v2
 name: agentgateway
 description: Umbrella chart for agentgateway plus the data-class listeners, backends, and routes
 type: application
-version: 0.1.0
+version: 0.2.0
 dependencies:
   - name: template-library
     repository: file://../template-library

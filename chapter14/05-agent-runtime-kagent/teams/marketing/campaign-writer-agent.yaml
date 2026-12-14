@@ -1,0 +1,69 @@
+# A public agent with an inline template. It uses the platform's llm-public ModelConfig,
+# which namespaces labeled data-class=public may reference. Behind llm-public is the
+# on-premises model, or the external provider from example 04 (see PUBLIC_MODEL in
+# 1-agent-control-plane.sh). Its actor can reach that listener and nothing else.
+# A sub-agent: campaign-writer hands German requests over to it. kagent compiles it into
+# campaign-writer's own runtime (same actor, same Harness), so it is not a second agent on
+# the network. It is a handoff: the parent routes the conversation with transfer_to_agent,
+# and the sub-agent answers. Sub-agents must live in the same namespace: delegation never
+# leaves the team's data class.
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: translator
+spec:
+  description: Writes and translates marketing copy in German.
+  modelConfig:
+    name: llm-public
+    namespace: kagent
+  systemPrompt: |
+    You write short marketing copy in German, or translate the copy you get into German.
+    Keep the tone, at most three sentences. End with "(translator)", so the caller can see
+    who answered. You were given this conversation because it needs German: always answer
+    it yourself, never transfer it back.
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: campaign-writer
+spec:
+  harnessRef:
+    name: kagent
+  template:
+    inline:
+      description: Writes short, public marketing copy. Public data class.
+      modelConfig:
+        name: llm-public
+        namespace: kagent
+      systemPrompt: |
+        You write short marketing copy for a developer platform. Answer with at most three
+        sentences, friendly and concrete. Never invent customer names or numbers.
+        You write English only. If the user wants German copy or a translation, transfer the
+        conversation to the translator agent.
+      tools:
+        - subAgent:
+            name: translator
+            description: Handles every request for German copy or a German translation.
+            templateRef:
+              name: translator
+---
+# Stand-in for the marketing team's app that talks to the agent over A2A.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: a2a-client
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: a2a-client}
+  template:
+    metadata:
+      labels: {app: a2a-client}
+    spec:
+      containers:
+        - name: curl
+          image: curlimages/curl:8.17.0
+          command: ["sleep", "infinity"]
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 32Mi}

@@ -18,7 +18,7 @@ metadata:
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   provider: OpenAI
-  model: {{ $.Values.model | quote }}
+  model: {{ index $.Values.models $class | default $.Values.model | quote }}
   openAI:
     baseUrl: http://{{ $.Values.gatewayHost }}:{{ index $.Values.listeners $class }}/v1
     temperature: "0"

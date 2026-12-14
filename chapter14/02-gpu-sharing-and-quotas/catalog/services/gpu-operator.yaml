@@ -16,7 +16,7 @@ spec:
     properties:
       sharingMode:
         type: string
-        enum: [exclusive, time-slicing, mig, mps]
+        enum: [exclusive, time-slicing, mig]
         default: exclusive
       replicas:
         type: integer

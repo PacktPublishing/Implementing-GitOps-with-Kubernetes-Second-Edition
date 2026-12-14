@@ -4,6 +4,14 @@ namespace:
     # Substrate's API admits clients only from opted-in namespaces.
     ate.dev/api-access: "true"
 model: qwen2.5:1.5b
+# Per data class, if it differs from "model" (llm-public follows the external provider).
+models: {}
+# kagent UI behind the platform's ingress (host set per cluster in values.generated.yaml).
+ui:
+  ingress:
+    enabled: true
+    host: ""
+    className: traefik
 # Fully qualified: an actor's sandbox resolves names without the cluster's search domains.
 gatewayHost: model-gateway.agentgateway.svc.cluster.local
 listeners:

@@ -30,6 +30,12 @@ Every other example in this chapter builds on the setup created here: a kind clu
 
 From here on, **every change in this chapter is a commit to `.work/platform`**. The helper functions in [`../lib.sh`](../lib.sh) edit files, run `kubara generate`, commit, and push. None of the examples runs `kubectl apply` against the cluster for platform or team state.
 
+> **Keep Git and Argo CD open while you work.**
+>
+> Every change in the following examples happens under `.work/platform`, and every change is a Git commit you can inspect: browse the history in Gitea at <http://localhost:3000/kubara/platform>, or run `git -C .work/platform log --stat` from `chapter14/`. Keep an eye on that folder.
+>
+> As soon as the hub is up, open the Argo CD UI in a second window (see *Run it* below). After each script you'll see the new commit arrive, the affected Applications turn `OutOfSync`, and Argo CD sync them. Nothing reaches the cluster any other way. That loop is what the whole chapter is about.
+
 ## Diagram
 
 ```mermaid
@@ -60,6 +66,8 @@ sequenceDiagram
 ## Run it
 
 ```bash
+# Run from: chapter14/00-local-hub/
+
 # terminal 1 - kubara asks for this when it needs a LoadBalancer IP
 sudo cloud-provider-kind
 
@@ -69,7 +77,9 @@ export KUBECONFIG=$PWD/../.work/platform/.local/kind.kubeconfig
 kubectl get applications -n argocd
 ```
 
-Argo CD UI: `kubectl port-forward svc/argocd-server -n argocd 8080:443`, then open <http://localhost:8080/argocd>. The user is `wizard`, and the bootstrap prints the password.
+Argo CD UI: `https://<dnsName>/argocd`, behind the platform's Traefik ingress. `setup.sh` prints the URL; `dnsName` is in `config.yaml` (for example `192.168.97.4.traefik.me`). The certificate isn't trusted locally, so your browser warns once. The user is `wizard`, and the bootstrap prints the password.
+
+Keep the port-forward as a fallback: `kubectl port-forward svc/argocd-server -n argocd 8080:443`, then open <http://localhost:8080/argocd>. The ingress depends on the platform itself (Traefik, `cloud-provider-kind`, a successful sync). If you forgot to push, a secret doesn't match, or a service doesn't roll out, the port-forward still works, because it goes through the Kubernetes API. That's when you need Argo CD most.
 
 Gitea UI: <http://localhost:3000>, user `kubara` / `kubara-local-123`. Every commit an example makes shows up here.
 

@@ -22,9 +22,23 @@ spec:
         default: 11434
       publicProvider:
         type: string
-        enum: [onprem, openrouter]
+        enum: [onprem, openai, anthropic, gemini, openrouter, openai-compatible]
         default: onprem
-        description: Backend of the public listener. openrouter needs an API key in OpenBao (see the example README).
-      openrouterModel:
+        description: >-
+          Backend of the public listener. onprem keeps every listener inside the data center.
+          openai, anthropic and gemini are native agentgateway providers; openrouter is a preset
+          for an OpenAI-compatible API; openai-compatible works with any such API (set externalHost).
+          The API key goes into OpenBao (see the example README).
+      externalModel:
         type: string
-        default: openai/gpt-4o-mini
+        default: ""
+        description: Model the gateway sends to the external provider. Empty passes the client's model through.
+      externalHost:
+        type: string
+        description: Host of an OpenAI-compatible API, for example api.mistral.ai or api.groq.com (openrouter sets it for you).
+      externalPort:
+        type: integer
+        default: 443
+      externalPath:
+        type: string
+        description: Chat completions path of an OpenAI-compatible API. Defaults to /v1/chat/completions (openrouter - /api/v1/chat/completions).

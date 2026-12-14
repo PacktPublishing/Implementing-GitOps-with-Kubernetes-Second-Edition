@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Plays Alertmanager: the alert bridge sends the alert to the AI SRE agent over A2A
-# (JSON-RPC SendMessage, A2A v1), through kagent's gateway. Substrate restores or starts the
+# (JSON-RPC SendMessage, A2A v1), through the gateway's a2a-internal listener. Substrate restores or starts the
 # agent's actor on the team's WorkerPool; the agent calls read-only tools, then answers.
 source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"; require_hub
 # Rendered like an Alertmanager template: labels plus the runbook hint that the alert rule carries.
@@ -10,7 +10,7 @@ body=$(printf '{"jsonrpc":"2.0","id":"1","method":"SendMessage","params":{"messa
 log "sending the alert over A2A (CPU inference: expect several minutes with qwen2.5:1.5b)"
 reply=$(kubectl exec -n sre deploy/alert-bridge -- curl -s -m 1500 \
   -H 'content-type: application/json' -H 'A2A-Version: 1.0' -H 'X-User-Id: alert-bridge' \
-  -d "$body" http://kagent-controller.kagent:8083/agents/sre/ai-sre)
+  -d "$body" "$(a2a_url sre ai-sre)")
 printf '%s' "$reply" > "${TMPDIR:-/tmp}/ch14-last-a2a-reply.json"
 
 echo; log "what the actor did (runtime state - kept by kagent and Substrate, not in Git):"

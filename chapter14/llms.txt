@@ -17,7 +17,7 @@ Every change in these examples is a Git commit. The GitOps engine (Argo CD) is t
 - [01 engine contract](01-engine-contract/README.md): platform capability, team workload, security patch, and rollback as commits. Team onboarding with data classes
 - [02 GPUs and quotas](02-gpu-sharing-and-quotas/README.md): simulated GPUs, exclusive vs. time-slicing, Kueue quotas with borrowing in a cohort
 - [03 inference as a service](03-inference-as-a-service/README.md): models pinned by digest, PostSync evaluation gate, promotion dev to staging to prod, rollback by revert
-- [04 model gateway and data classes](04-model-gateway-data-classes/README.md): agentgateway listeners per data class, generated NetworkPolicies, OpenRouter key in OpenBao
+- [04 model gateway and data classes](04-model-gateway-data-classes/README.md): agentgateway listeners per data class, generated NetworkPolicies, optional external provider (OpenAI, Anthropic, Gemini, OpenRouter, OpenAI-compatible) with the key in OpenBao
 - [05 agent runtime](05-agent-runtime-kagent/README.md): Agent Substrate and kagent 1.0 installed through GitOps, platform ModelConfigs per data class, AI SRE agent over A2A
 - [06 software factory](06-software-factory/README.md): AgentClaim platform API with kro, Kyverno ValidatingPolicy guardrails, a factory that commits only after a CI dry run
 - [07 end to end](07-end-to-end-two-data-classes/README.md): one request, two data classes, six enforcement points, all decided in Git

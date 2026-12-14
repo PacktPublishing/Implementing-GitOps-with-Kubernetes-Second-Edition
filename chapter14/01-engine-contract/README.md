@@ -2,6 +2,8 @@
 
 > Chapter section: *GitOps as the engine contract*, *Security at scale*
 
+> **This is a warm-up.** Before the AI topics start, get to know the environment and the GitOps loop: where the platform repository lives, how a catalog service is enabled, how a team folder becomes an application, and how a rollback works. Take your time here. Look at each commit in Gitea and each sync in Argo CD. Every later example uses the same mechanics.
+
 Different people change the platform for different reasons, yet every change takes the same path: a commit, a review, and the GitOps engine delivering it. This example plays three of the four rows of *Table 14.1* on your local hub and ends with a rollback that is nothing more than `git revert`. (The fourth row, a node OS fix, belongs to layer 0 and needs real hardware.)
 
 ## What happens
@@ -14,6 +16,7 @@ Different people change the platform for different reasons, yet every change tak
 | `4-rollback.sh` | Anyone | `git revert` of the patch commit | Argo CD rolls back to 6.9.2 |
 
 ```bash
+# Run from: chapter14/01-engine-contract/
 ./1-new-platform-capability.sh
 ./2-new-team-workload.sh
 ./3-security-patch.sh          # or: ./3-security-patch.sh 6.10.0

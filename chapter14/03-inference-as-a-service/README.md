@@ -32,6 +32,7 @@ teams/ml-prod/model.env     MODEL=qwen2.5:0.5b  MODEL_DIGEST=a8b0c515…   ← p
 | `status.sh` | Shows model, digest, health, and the last evaluation per stage |
 
 ```bash
+# Run from: chapter14/03-inference-as-a-service/
 ./1-deploy-model-endpoints.sh      # first run pulls the Ollama image (~2 GB) and the model
 ./2-new-model-in-dev.sh
 ./3-promote.sh dev staging
@@ -41,6 +42,8 @@ teams/ml-prod/model.env     MODEL=qwen2.5:0.5b  MODEL_DIGEST=a8b0c515…   ← p
 ```
 
 ## Diagrams
+
+> **Stage promotion, not fleet promotion.** This example promotes a model through stages. Each stage has one endpoint, and one commit switches the whole stage. It doesn't do fleet promotion, where each stage targets a group of clusters and rolls out in waves. In a fleet rollout you might send the new digest to 10% of the dev clusters first, then to all of dev once those are healthy, and only then to staging and prod, with automated verification and a stop on failure at every step. Tools like [Kargo](https://kargo.io) do that orchestration on top of GitOps. Chapter 15 covers it.
 
 Promotion is a chain of commits with a gate after each sync:
 
@@ -88,6 +91,7 @@ sequenceDiagram
 
 ## Learnings
 
+- **A revert does not stop a sync that is already failing.** Argo CD retries a failed automated sync (up to 5 times, with backoff), and each retry runs the evaluation against the broken commit again. Until that operation ends, the revert waits. `4-tag-drift-and-revert.sh` therefore terminates the running operation (`terminate_op` in `lib.sh`, the same as *Terminate* in the Argo CD UI). After that, the next automated sync uses the reverted commit. In production, alert on sync operations that keep retrying.
 - **Pin models by digest, not by tag.** `qwen2.5:0.5b` is a tag that can point to new weights tomorrow. Ollama reports the manifest digest in `/api/tags`, and you can compute it up front with `curl -s -H "Accept: application/vnd.docker.distribution.manifest.v2+json" https://registry.ollama.ai/v2/library/qwen2.5/manifests/0.5b | shasum -a 256`. The gate compares both.
 - **An evaluation score is a quality gate, like an error budget is a reliability gate.** Here it's two questions. In practice, it's an evaluation suite whose result is posted to the pull request.
 - **Hook jobs need care with re-used names.** With only `BeforeHookCreation`, Argo CD once read the *previous* successful job's status and reported the broken prod sync as successful. `BeforeHookCreation,HookSucceeded` deletes a passed job right away, so there is never a stale success to read, and a failed job stays for its logs. Kustomize doesn't support `generateName`, which would be the other fix.

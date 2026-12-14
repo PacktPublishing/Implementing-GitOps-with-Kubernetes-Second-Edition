@@ -16,6 +16,27 @@ spec:
   url: http://kagent-tools.kagent.svc.cluster.local:8084/mcp   # fully qualified for the sandbox
   timeout: 30s
 ---
+# A sub-agent: the AI SRE hands the conversation over to it for the runbook entry. kagent
+# compiles it into the AI SRE's own runtime (same actor, same Harness), so it is not a second
+# agent on the network. It is a handoff (transfer_to_agent): the sub-agent answers. Sub-agents
+# must live in the same namespace, so delegation never leaves the team's data class.
+apiVersion: api.kagent.dev/v1alpha3
+kind: AgentTemplate
+metadata:
+  name: runbook-author
+spec:
+  description: Turns a diagnosed incident into a short runbook entry.
+  modelConfig:
+    name: llm-internal
+    namespace: kagent
+  systemPrompt: |
+    You write runbook entries for a diagnosed incident: the symptom, the cause, and the fix
+    from the conversation. Always answer yourself, never transfer back. Reply in this form:
+    Title: <one line>
+    Symptom: <one line>
+    Check: <one kubectl command>
+    Fix: <one line, as a change in Git>
+---
 apiVersion: api.kagent.dev/v1alpha3
 kind: AgentTemplate
 metadata:
@@ -37,6 +58,7 @@ spec:
     - Cause: one sentence, quoting the log line that shows it.
     - Evidence: the pod name, its status, and the relevant log or event lines.
     - Proposed fix: the change to the manifest in Git, as a short YAML snippet.
+    If the user asks for a runbook entry, transfer the conversation to the runbook-author agent.
     You only read. You never change the cluster; fixes go through a pull request.
   tools:
     - mcp:
@@ -48,6 +70,11 @@ spec:
           - k8s_describe_resource
           - k8s_get_pod_logs
           - k8s_get_events
+    - subAgent:
+        name: runbook-author
+        description: Handles every request for a runbook entry about a diagnosed incident.
+        templateRef:
+          name: runbook-author
 ---
 apiVersion: api.kagent.dev/v1alpha3
 kind: Agent

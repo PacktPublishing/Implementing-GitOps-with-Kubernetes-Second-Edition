@@ -78,6 +78,15 @@ terminate_op() {
   fi
 }
 
+# a2a_url <namespace> <agent>: the agent's A2A endpoint on the gateway listener of its data
+# class (example 05). Callers must be in a namespace of the same data class.
+a2a_url() {
+  local cls port
+  cls=$(kubectl get ns "$1" -o jsonpath='{.metadata.labels.data-class}' 2>/dev/null)
+  case "$cls" in confidential) port=9081;; internal) port=9082;; public) port=9083;; *) die "namespace $1 has no data class";; esac
+  echo "http://model-gateway.agentgateway.svc:$port/agents/$1/$2"
+}
+
 # refresh_apps: ask Argo CD to re-read Git now instead of waiting for the next poll
 refresh_apps() {
   local a s
@@ -116,6 +125,19 @@ wait_synced() {
   die "$app did not sync within ${timeout}s"
 }
 
+# contains_commit <revision(s)> <commit>: true if one of the revisions is <commit> or a later
+# commit that includes it (someone else may push while we wait: another terminal, an agent, a bot)
+contains_commit() {
+  local rev
+  [[ "$1" == *"$2"* ]] && return 0
+  for rev in $(printf '%s' "$1" | grep -oE '[0-9a-f]{40}'); do
+    git -C "$CH14_PLATFORM_REPO" cat-file -e "$rev^{commit}" 2>/dev/null \
+      || git -C "$CH14_PLATFORM_REPO" fetch -q "$CH14_REPO_URL_PUSH" main 2>/dev/null || true
+    git -C "$CH14_PLATFORM_REPO" merge-base --is-ancestor "$2" "$rev" 2>/dev/null && return 0
+  done
+  return 1
+}
+
 # wait_app <application> [timeout-seconds]: wait until an Argo CD Application is Synced and
 # Healthy and its last sync operation (including PostSync hooks) has finished successfully
 wait_app() {
@@ -128,11 +150,11 @@ wait_app() {
     h=$(kubectl get application "$app" -n argocd -o jsonpath='{.status.health.status}' 2>/dev/null || true)
     p=$(kubectl get application "$app" -n argocd -o jsonpath='{.status.operationState.phase}' 2>/dev/null || true)
     # .status.sync.revision is the commit Argo CD compared against; it must be what we pushed.
-    r=$(kubectl get application "$app" -n argocd -o jsonpath='{.status.sync.revision}{.status.sync.revisions[0]}' 2>/dev/null || true)
-    o=$(kubectl get application "$app" -n argocd -o jsonpath='{.status.operationState.syncResult.revision}{.status.operationState.syncResult.revisions[0]}' 2>/dev/null || true)
+    r=$(kubectl get application "$app" -n argocd -o jsonpath='{.status.sync.revision} {.status.sync.revisions[0]}' 2>/dev/null || true)
+    o=$(kubectl get application "$app" -n argocd -o jsonpath='{.status.operationState.syncResult.revision} {.status.operationState.syncResult.revisions[0]}' 2>/dev/null || true)
     # Only applications that read from the platform repository know our commits.
     local src; src=$(kubectl get application "$app" -n argocd -o jsonpath='{.spec.source.repoURL}{.spec.sources[*].repoURL}' 2>/dev/null || true)
-    if [[ -n "$head" && "$src" == *"$CH14_REPO_URL_IN_CLUSTER"* && "$r" != *"$head"* ]]; then s="waiting-for-commit"; fi
+    if [[ -n "$head" && "$src" == *"$CH14_REPO_URL_IN_CLUSTER"* && -n "$s" ]] && ! contains_commit "$r" "$head"; then s="waiting-for-commit"; fi
     # Argo CD could not even render the manifests (Helm/Kustomize error): no point in waiting.
     local ce; ce=$(kubectl get application "$app" -n argocd -o jsonpath='{.status.conditions[?(@.type=="ComparisonError")].message}' 2>/dev/null || true)
     if [[ -n "$ce" && "$s" != "Synced" && $(( SECONDS - start )) -gt 60 ]]; then
@@ -140,11 +162,12 @@ wait_app() {
     fi
     # A failed operation that belongs to an older commit (for example the one a revert undid)
     # does not count against the commit we pushed.
-    if [[ "$s" == "Synced" && "$h" == "Healthy" && ( "$p" == "Succeeded" || -z "$p" || ( "$p" != "Running" && "$o" != *"$head"* ) ) ]]; then
+    if [[ "$s" == "Synced" && "$h" == "Healthy" && "$p" != "Running" ]] \
+       && { [[ "$p" == "Succeeded" || -z "$p" ]] || ! contains_commit "$o" "$head"; }; then
       ok "$app is Synced/Healthy"; return 0
     fi
     # A failed operation on the commit we pushed will not fix itself: stop and show why.
-    if [[ ( "$p" == "Failed" || "$p" == "Error" ) && "$o" == *"$head"* ]]; then
+    if [[ "$p" == "Failed" || "$p" == "Error" ]] && contains_commit "$o" "$head"; then
       warn "$app: last sync operation $p: $(kubectl get application "$app" -n argocd -o jsonpath='{.status.operationState.message}')"
       return 1
     fi

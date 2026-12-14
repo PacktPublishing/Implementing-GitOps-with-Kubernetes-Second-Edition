@@ -2,10 +2,20 @@
 namespace: {}
 onpremModelHost: contract-llm.ml-prod.svc.cluster.local
 onpremModelPort: 11434
+# Backend of the public listener: onprem, or an external provider.
 publicProvider: onprem
-openrouterModel: openai/gpt-4o-mini
+external:
+  name: ""       # provider name from config.yaml, also the OpenBao path
+  model: ""      # empty: the model the client asks for
+  host: ""       # openai-compatible only
+  port: 443
+  path: /v1/chat/completions
 secretStore: ""
 listeners:
   confidential: 8081
   internal: 8082
   public: 8083
+a2aListeners:
+  confidential: 9081
+  internal: 9082
+  public: 9083

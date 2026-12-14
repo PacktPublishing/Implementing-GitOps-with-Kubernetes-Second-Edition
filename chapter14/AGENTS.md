@@ -15,7 +15,8 @@ Git: scripts edit `.work/platform`, run `kubara generate`, commit, and push to a
 2. These steps need a human. Ask for them, don't try to work around them:
    - `sudo cloud-provider-kind` in a separate terminal. kubara waits for a LoadBalancer IP. You can't
      provide sudo, and you must not run it in the background yourself.
-   - Optional: an OpenRouter API key (`OPENROUTER_API_KEY`) for `04-model-gateway-data-classes/optional-openrouter.sh`.
+   - Optional: an API key for an external model provider (`LLM_API_KEY`) for
+     `04-model-gateway-data-classes/optional-external-provider.sh <openai|anthropic|gemini|openrouter|openai-compatible> <model>`.
 3. Other kind clusters on the machine belong to the user. Don't stop, delete, or modify them.
 
 ## Run order
@@ -48,7 +49,7 @@ Git: scripts edit `.work/platform`, run `kubara generate`, commit, and push to a
   then use `commit_and_push` from `lib.sh`. Don't `kubectl apply` platform or team state. Reading with `kubectl` is fine.
 - Example sources live in `0*/`. The scripts copy them into `.work/platform`. To fix an example, change the
   source in `0*/` and re-run its step, so the fix survives a fresh run.
-- Never commit secrets. Keys go to OpenBao (see `optional-openrouter.sh`). Git holds references only.
+- Never commit secrets. Keys go to OpenBao (see `optional-external-provider.sh`). Git holds references only.
 - Keep scripts compatible with macOS Bash 3.2: no `mapfile`, no `${var,,}`, no `=~` with empty alternatives.
 - Use `yq` (mikefarah v4) for YAML edits, as `lib.sh` does.
 - `00-local-hub/teardown.sh` removes only `ch14-hub`, its Gitea, and `.work/`. Ask before you run it.
@@ -68,10 +69,12 @@ Git: scripts edit `.work/platform`, run `kubara generate`, commit, and push to a
 | Symptom | Cause and fix |
 |---|---|
 | `wait for Traefik LoadBalancer IP: context deadline exceeded` | `cloud-provider-kind` isn't running or is stale. Ask the human to restart it, then re-run `setup.sh` |
+| `connection to the server 127.0.0.1:<port> was refused` after Docker restarted | kind maps the API server to a new port. Run `kind export kubeconfig --name ch14-hub --kubeconfig .work/platform/.local/kind.kubeconfig` |
 | Argo CD `ComparisonError` | A chart failed to render. Read the message; `wait_app` prints it and stops |
 | Sync keeps retrying after a revert | `terminate_op <app>` from `lib.sh` stops the old operation |
 | Kyverno `ClusterPolicy` rejected | Kyverno 1.20 accepts only `policies.kyverno.io/v1` kinds |
 | Agent actor: `no such host` | Actors need fully qualified names (`*.svc.cluster.local`) |
+| A2A call to `kagent-controller:8083` times out | Intended after example 05: A2A goes through the gateway, `a2a_url <ns> <agent>` in `lib.sh` (`:9081`/`:9082`/`:9083` per data class), from a namespace of the same data class |
 | AgentClaim RGD `Inactive`, "breaking changes detected" | kro refuses to remove schema fields. Add a new API version |
 
 ## Deeper references

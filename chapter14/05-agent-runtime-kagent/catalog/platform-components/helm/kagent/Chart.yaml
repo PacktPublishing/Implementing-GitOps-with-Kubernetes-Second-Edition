@@ -3,7 +3,7 @@ apiVersion: v2
 name: kagent
 description: kagent 1.0 on Agent Substrate, its bundled PostgreSQL, and the platform ModelConfigs per data class
 type: application
-version: 0.2.3
+version: 0.2.5
 dependencies:
   - name: template-library
     repository: file://../template-library

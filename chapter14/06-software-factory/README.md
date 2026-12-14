@@ -28,6 +28,18 @@ spec:
 
 The composition turns it into one kagent 1.0 `Agent` with an inline template. The defaults live in one place: which platform ModelConfig belongs to which data class and tier (`llm-public` for the public tier, otherwise `llm-<dataClass>`), and which Harness runs it (the team's `kagent` Harness on its Substrate WorkerPool, from example 05). The claim holds no model URL and no key. Switching the agent runtime later means changing the composition, not every agent.
 
+**What a team can ask for.** A claim has two choices: `dataClass` (it must match the team's namespace) and `modelTier`. Together they pick the platform ModelConfig from example 05:
+
+| `dataClass` | `modelTier` | ModelConfig | Result |
+|---|---|---|---|
+| `confidential` | `onprem` | `llm-confidential` (:8081) | ✓ the only option for confidential teams (`legal`) |
+| `confidential` | `public` | – | ✗ rejected by the guardrail *Confidential stays on premises* |
+| `internal` | `onprem` | `llm-internal` (:8082) | ✓ default for internal teams (`sre`) |
+| `internal` | `public` | `llm-public` (:8083) | ✓ an internal team may choose the public model |
+| `public` | `public` or `onprem` | `llm-public` (:8083) | ✓ public teams (`marketing`, `docs`) always use the public listener |
+
+What answers behind `llm-public` is the platform's decision, not the claim's: the on-premises model, or an external provider if you configured one in example 04 (and set `PUBLIC_MODEL` in example 05).
+
 **Guardrails as code** (`agentclaim-guardrails`, a Kyverno `ValidatingPolicy` with CEL expressions):
 
 | Guardrail | Rule |
@@ -44,9 +56,18 @@ The composition turns it into one kagent 1.0 `Agent` with an inline template. Th
 | `2-factory-creates-agents.sh` | One accepted claim (`sre/runbook-writer`) and one rejected claim (`public` in an `internal` namespace) |
 
 ```bash
+# Run from: chapter14/06-software-factory/
 ./1-platform-api.sh
 ./2-factory-creates-agents.sh
+
+# your own claims:
 ./factory.sh sre my-agent internal onprem "Explain Kubernetes events in plain language."
+./factory.sh marketing tagline-writer public public "Write one short, friendly tagline for the product the user describes."
+./factory.sh sre release-notes internal public "Turn merged pull requests into three short release-note bullets."
+./factory.sh legal leak-test confidential public "Summarize the contract."   # rejected, nothing is committed
+
+# talk to an agent the factory created:
+../05-agent-runtime-kagent/ask-agent.sh marketing tagline-writer "A GitOps platform that runs AI agents safely."
 ```
 
 ## Diagrams

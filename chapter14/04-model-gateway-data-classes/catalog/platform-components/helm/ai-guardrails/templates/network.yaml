@@ -1,6 +1,7 @@
 # Layer 3 of the data-class enforcement: the network. Kyverno generates a NetworkPolicy in
 # every namespace labeled data-class=confidential. Egress is allowed to DNS, to the
-# llm-confidential listener, to the agent control plane (kagent controller API), and to
+# llm-confidential listener, to the gateway's a2a-confidential listener (agents of the same
+# data class, example 05), and to
 # Agent Substrate: the team's worker pods send every actor request through Substrate's
 # egress gateway, which enforces the actor's own EgressPolicy.
 # A wrong manifest that slips through review still cannot send a prompt anywhere else.
@@ -58,8 +59,8 @@ spec:
                   "ports": dyn([{"protocol": dyn("TCP"), "port": dyn({{ .Values.listeners.confidential }})}])
                 },
                 {
-                  "to": dyn([{"namespaceSelector": dyn({"matchLabels": dyn({"kubernetes.io/metadata.name": dyn("kagent")})})}]),
-                  "ports": dyn([{"protocol": dyn("TCP"), "port": dyn(8083)}])
+                  "to": dyn([{"namespaceSelector": dyn({"matchLabels": dyn({"kubernetes.io/metadata.name": dyn("{{ .Values.gatewayNamespace }}")})})}]),
+                  "ports": dyn([{"protocol": dyn("TCP"), "port": dyn({{ .Values.a2aListeners.confidential }})}])
                 },
                 {
                   "to": dyn([{"namespaceSelector": dyn({"matchLabels": dyn({"kubernetes.io/metadata.name": dyn("{{ .Values.substrateNamespace }}")})})}])

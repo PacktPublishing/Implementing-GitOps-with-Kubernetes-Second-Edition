@@ -18,3 +18,10 @@ spec:
         type: string
         default: qwen2.5:1.5b
         description: Model name the platform ModelConfigs send to the gateway.
+      publicModel:
+        type: string
+        description: Model of llm-public, if the public listener routes to an external provider. Default - "model".
+      uiIngress:
+        type: boolean
+        default: true
+        description: Expose the kagent UI at kagent.<cluster dnsName> through the platform ingress.

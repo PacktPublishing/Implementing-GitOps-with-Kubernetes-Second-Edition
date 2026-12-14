@@ -19,6 +19,7 @@ Your laptop has no NVIDIA GPU, so the `gpu-simulator` catalog service advertises
 | `render-gpu-operator.sh [mode]` | – (local only) | – | The objects the real GPU Operator entry renders for `time-slicing`, `mig`, or `exclusive`, including the time-slicing ConfigMap from the chapter |
 
 ```bash
+# Run from: chapter14/02-gpu-sharing-and-quotas/
 ./1-platform-gpus-and-quotas.sh
 ./2-teams-submit-gpu-jobs.sh
 ./3-switch-to-time-slicing.sh
@@ -103,9 +104,11 @@ services:
   gpu-operator:
     status: enabled
     config:
-      sharingMode: time-slicing   # exclusive | time-slicing | mig | mps
+      sharingMode: time-slicing   # exclusive | time-slicing | mig
       replicas: 4
 ```
+
+> **Enabling alone isn't enough.** `status: enabled` only switches on a service that one of your catalogs provides. The NVIDIA GPU Operator isn't part of kubara's general catalog, so on your own platform `gpu-operator: enabled` has nothing to install until a catalog that contains it is listed under `catalogs` in `config.yaml`. In this example that catalog is `ch14-gpu` ([`catalog/`](catalog): [`services/gpu-operator.yaml`](catalog/services/gpu-operator.yaml) plus an umbrella chart around NVIDIA's Helm chart), and `1-platform-gpus-and-quotas.sh` adds it with `add_catalog`. Copy it, or add the entry to your own catalog first, then enable the service. The entry has `clusterTypes: [spoke]`, so it rolls out to GPU spokes, not to the hub.
 
 The ResourceFlavor's `nodeLabels` then select on the labels that GPU feature discovery sets (for example `nvidia.com/gpu.product`), and the DCGM exporter feeds GPU utilization into the Prometheus from Chapter 11.
 

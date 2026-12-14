@@ -5,9 +5,14 @@
 #
 #   ./factory.sh <team> <name> <dataClass> <modelTier> "<instructions>"
 #   ./factory.sh legal nda-review confidential onprem "Check NDA clauses against the playbook."
+#   ./factory.sh marketing tagline-writer public public "Write one short tagline."
+#
+#   dataClass: confidential | internal | public   (must match the team namespace)
+#   modelTier: onprem | public                    (confidential allows onprem only)
 #
 # Set FACTORY_AUTOFIX=1 to let the factory correct a rejected modelTier, like an agent would.
 source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"; require_hub
+[[ $# -eq 5 ]] || die "usage: ./factory.sh <team> <name> <confidential|internal|public> <onprem|public> \"<instructions>\""
 TEAM="$1" NAME="$2" CLASS="$3" TIER="$4" INSTR="$5"
 claim_file="$CH14_PLATFORM_REPO/teams/$TEAM/agent-$NAME.yaml"
 
@@ -60,4 +65,5 @@ done
 model=$(kubectl get agentclaim "$NAME" -n "$TEAM" -o jsonpath='{.status.model}')
 listener=$(kubectl get modelconfig "$model" -n kagent -o jsonpath='{.spec.openAI.baseUrl}' 2>/dev/null)
 kubectl get agentclaim "$NAME" -n "$TEAM" -o custom-columns='CLAIM:.metadata.name,STATE:.status.state,AGENT READY:.status.agentReady,MODEL:.status.model'
-echo "   model $model -> gateway listener ${listener:-?}"
+echo "   ModelConfig $model ($(kubectl get modelconfig "$model" -n kagent -o jsonpath='{.spec.model}' 2>/dev/null)) -> gateway listener ${listener:-?}"
+echo "   talk to it: ../05-agent-runtime-kagent/ask-agent.sh $TEAM $NAME \"<message>\""

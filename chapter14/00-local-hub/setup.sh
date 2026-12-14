@@ -54,5 +54,6 @@ refresh_apps
 wait_app "${CH14_HUB}-traefik" 900
 wait_app "${CH14_HUB}-kube-prometheus-stack" 900
 
-ok "hub is ready. Argo CD: kubectl port-forward svc/argocd-server -n argocd 8080:443  ->  http://localhost:8080/argocd"
+ok "hub is ready. Argo CD: https://$(yq '.spec.hub.dnsName' config.yaml)/argocd"
+echo "   fallback if the ingress doesn't work: kubectl port-forward svc/argocd-server -n argocd 8080:443  ->  http://localhost:8080/argocd"
 echo "   export KUBECONFIG=$KUBECONFIG"

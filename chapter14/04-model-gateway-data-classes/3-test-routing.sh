@@ -24,7 +24,7 @@ for team in legal docs; do
   probe $team "gateway llm-confidential (:8081)" "$GW:8081/v1/chat/completions" "$BODY"
   probe $team "gateway llm-public (:8083)"       "$GW:8083/v1/chat/completions" "$BODY"
   probe $team "model server directly"            "http://contract-llm.ml-prod.svc:11434/api/tags"
-  probe $team "internet (https://openrouter.ai)" "https://openrouter.ai"
+  probe $team "internet (https://example.com)"   "https://example.com"
 done
 echo; echo "A reply through the confidential listener:"
 kubectl exec -n legal deploy/llm-client -- curl -s -m 180 -H 'content-type: application/json' -d "$BODY" "$GW:8081/v1/chat/completions" | sed 's/.*"content":"\([^"]*\)".*/  \1/'
