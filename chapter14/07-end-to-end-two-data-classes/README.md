@@ -19,11 +19,12 @@ The same pull request workflow produces two very different runtime paths. The on
 
 **Case B – public documentation agent (team `docs`)**
 
-The same steps with `dataClass: public` and `modelTier: public`. The claim passes on the first try and uses the platform model `llm-public` (listener `:8083`). Behind that listener is the on-premises model, or OpenRouter if you ran `04-model-gateway-data-classes/optional-openrouter.sh`.
+The same steps with `dataClass: public` and `modelTier: public`. The claim passes on the first try and uses the platform model `llm-public` (listener `:8083`). Behind that listener is the on-premises model, or the external provider you chose with `04-model-gateway-data-classes/optional-external-provider.sh` (OpenAI, Anthropic, Gemini, OpenRouter, ...).
 
-Then `compare.sh` prints where each decision was made, and both agents get a question over A2A.
+Then `compare.sh` prints where each decision was made, and both agents get a question over A2A, each from its own team namespace through the gateway's A2A listener for its data class (example 05).
 
 ```bash
+# Run from: chapter14/07-end-to-end-two-data-classes/
 ./run.sh
 ./compare.sh      # the comparison table on its own
 ```
@@ -65,7 +66,7 @@ flowchart TB
         B1["claim asks modelTier: public"] --> B2["Kyverno: allowed"]
         B2 --> B3["model llm-public :8083"]
         B3 --> B4["actor egress: that listener only<br/>pods: unrestricted"]
-        B4 --> B5["backend: on-prem or OpenRouter"]
+        B4 --> B5["backend: on-prem or an external provider"]
     end
     A6 & B5 --> GIT[("every decision: a file in Git")]
 ```
@@ -78,4 +79,4 @@ flowchart TB
 
 ## Prerequisites
 
-Examples 01–06, in order. Case B's answer comes from the on-premises model unless you configured OpenRouter.
+Examples 01–06, in order. Case B's answer comes from the on-premises model unless you configured an external provider.

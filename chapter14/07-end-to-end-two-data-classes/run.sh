@@ -17,12 +17,12 @@ echo; echo "################ Case B: public documentation agent (team docs)"
 echo; echo "################ What differed, and where it was decided"
 "$(dirname "$0")/compare.sh"
 
-echo; echo "################ Ask both agents (A2A through the kagent controller)"
-ask() { # <namespace> <agent> <text>: A2A v1 JSON-RPC through kagent's gateway
+echo; echo "################ Ask both agents (A2A through the gateway, from each team's own namespace)"
+ask() { # <namespace> <agent> <text>: A2A v1 JSON-RPC on the A2A listener of the team's data class
   local body
   body=$(printf '{"jsonrpc":"2.0","id":"1","method":"SendMessage","params":{"message":{"role":"ROLE_USER","messageId":"m-%s","parts":[{"text":"%s"}]}}}' "$(date +%s)" "$3")
-  kubectl exec -n sre deploy/alert-bridge -- curl -s -m 1500 -H 'content-type: application/json' \
-    -H 'A2A-Version: 1.0' -H 'X-User-Id: e2e' -d "$body" "http://kagent-controller.kagent:8083/agents/$1/$2" \
+  kubectl exec -n "$1" deploy/llm-client -- curl -s -m 1500 -H 'content-type: application/json' \
+    -H 'A2A-Version: 1.0' -H "X-User-Id: $1" -d "$body" "$(a2a_url "$1" "$2")" \
     | yq -p json -o yaml '([.result.task.artifacts[].parts[] | select(has("text")) | .text] | .[-1]) // .result.task.status.message.parts[0].text // .error.message // "(no answer)"' 2>/dev/null
 }
 echo "legal/nda-review:"; ask legal nda-review "Clause: The receiving party may share information with affiliates without notice." | sed 's/^/   /'

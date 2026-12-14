@@ -12,7 +12,7 @@ row "platform model" "$(listener legal nda-review)" "$(listener docs docs-helper
 allowed() { kubectl get modelconfig "$1" -n kagent -o jsonpath='{.spec.allowedNamespaces.selector.matchExpressions[0].values}'; }
 row "model allowed for" "data-class in $(allowed llm-confidential)" "data-class in $(allowed llm-public)" "ModelConfig allowedNamespaces, in Git"
 row "public route backend" "-" \
-    "$(kubectl get httproute llm-public -n agentgateway -o jsonpath='{.spec.rules[0].backendRefs[0].name}')" "agentgateway values, in Git"
+    "$(b=$(kubectl get httproute llm-public -n agentgateway -o jsonpath='{.spec.rules[0].backendRefs[0].name}'); p=$(kubectl get agentgatewaybackend "$b" -n agentgateway -o jsonpath='{.metadata.labels.ai\.ch14/provider}' 2>/dev/null); echo "$b${p:+ ($p)}")" "agentgateway values (publicProvider), in Git"
 np() { kubectl get networkpolicy confidential-egress -n "$1" >/dev/null 2>&1 && echo "pods: DNS, :8081, kagent, ate-system" || echo "no egress restriction"; }
 egress() { # inferred model access plus any extra grants the Agent selects
   local n; n=$(kubectl get agent "$2" -n "$1" -o jsonpath='{.spec.egressPolicyRefs}' | yq -p json 'length' 2>/dev/null)
