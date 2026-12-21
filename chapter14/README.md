@@ -10,10 +10,25 @@
 > saves you the time of wiring them up yourself. Nothing depends on kubara
 > itself. As you’ll see, it renders native Kubernetes resources that work
 > with standard GitOps tooling.
+>
+> If a demo fail e.g. times out or encounters an errors, just restart the step again. The scripts are idempotent and will bring the environment back to a consistent state.
 
 Runnable examples for the chapter. They all run **locally on kind with the latest kubara (v0.19.0)**, CPU only. You don't need a GPU, a cloud account, or a GitHub account.
 
 Every example follows the chapter's main rule: **Git holds the intent of every layer, the GitOps engine delivers it, and the runtime keeps the state.** The scripts never `kubectl apply` platform or team state. They edit files in a local platform repository, run `kubara generate`, commit, and push. Argo CD does the rest.
+
+Recommandation:
+
+- Keep a terminal open for `cloud-provider-kind` if you are on macOS.
+- Keep Git GUI and Argo CD GUI openwhile you work [0].
+- Changes will be pushed automatically by the scripts.
+- Inspect the commit history to understand the changes applied to the platform.
+- Use `./teardown.sh` to clean up the environment when done.
+
+[0] Argo CD and Gitea UI:
+
+![Argo CD and Gitea UI](./images/argocd-gitea-ui.png)
+
 
 ## How the examples map to the chapter
 
@@ -128,6 +143,40 @@ cd ../01-engine-contract && ./1-new-platform-capability.sh && ./2-new-team-workl
 ```
 
 Look at the commits in Gitea (<http://localhost:3000/kubara/platform>, user `kubara` / `kubara-local-123`) and at the applications in Argo CD while the scripts run. That's where the chapter's ideas become visible.
+
+## Only look at the manifests (dry run)
+
+If you want to read what the examples deploy before you run them, or you don't have a machine for the full setup, use `--dry-run`. You don't need a cluster, Docker, Gitea, or `cloud-provider-kind`. You need `kubara`, `helm`, `yq`, `git`, `kubectl` (for `kubectl kustomize`), and internet access to download the Helm charts.
+
+```bash
+# Run from: chapter14/
+./run-all.sh --dry-run            # manifests of all examples, 00 to 07 (a few minutes)
+./run-all.sh --dry-run 03         # one example
+./run-all.sh --dry-run 00,01      # a list
+./run-all.sh --dry-run 00-05      # a range (lists and ranges combine: 02,04-06)
+
+01-engine-contract/2-new-team-workload.sh --dry-run   # a single step works too
+```
+
+A dry run makes the same changes and commits as a real run, but in a separate repository (`.work/dry-run/platform`). It never pushes and never touches a cluster, so it's safe next to a running hub. After every commit it renders what Argo CD would apply because of that commit (`helm template` with the same value files as the ApplicationSet, `kubectl kustomize` for team folders):
+
+```
+.work/manifests/
+└── 01-engine-contract/
+    └── 1-new-platform-capability/
+        └── 01-platform-add-team-onboarding-and-hello-service-from-the-ch14/
+            ├── README.txt       # the commit and the rendered Argo CD applications
+            ├── commit.diff      # what the commit changed in Git
+            ├── apps/            # ch14-hub-hello-service.yaml, team-payments.yaml, ...
+            └── crds/            # CustomResourceDefinitions, kept apart because they are long
+```
+
+Good to know:
+
+- The examples build on each other. `run-all.sh --dry-run 05` therefore replays 00 to 04 too, but only writes the manifests of 05. A single step script with `--dry-run` continues the dry-run repository as it is.
+- Steps that only talk to the running cluster (`3-test-routing.sh`, `4-alert-to-agent.sh`, `ask*.sh`, `compare.sh`) are skipped. Checks that need the cluster are replaced: the promotion gate in 03 isn't checked, and the factory in 06 checks the guardrail rules locally instead of with a server-side dry run.
+- `kubara bootstrap` needs a cluster and is skipped. Values that the bootstrap writes are missing from the rendered manifests.
+- `git -C .work/dry-run/platform log --stat` shows the commits of the dry run.
 
 ## Layout of the platform repository after all examples
 

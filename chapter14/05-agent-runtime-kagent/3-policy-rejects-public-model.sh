@@ -8,6 +8,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 
 log "attempt 1 - own ModelConfig on the public listener. Server-side dry run, as CI would run it:"
 kubectl apply --dry-run=server -n legal -f "$HERE/teams/legal/bad-own-modelconfig.yaml.example" 2>&1 | sed 's/^/   /' || true
+dry_run && warn "dry run: no cluster, so Kyverno's rejection is not shown. Nothing is committed for attempt 1."
 
 log "attempt 2 - reference the platform's llm-public model (committed, so you see kagent's answer):"
 cp "$HERE/teams/legal/bad-shared-model-reference.yaml.example" "$CH14_PLATFORM_REPO/teams/legal/bad-shared-model-reference.yaml"
@@ -19,9 +20,7 @@ for _ in $(seq 1 30); do
 done
 printf '%s\n' "${msg:-<no condition yet>}" | sed 's/^/   /' | head -5
 
-( cd "$CH14_PLATFORM_REPO"
-  git -c user.name="ch14 reader" -c user.email="reader@example.local" revert --no-edit HEAD >/dev/null
-  git push -q "$CH14_REPO_URL_PUSH" HEAD:main 2>&1 | { grep -v '^remote:' || true; } )
+revert_and_push HEAD
 ok "reverted"
 refresh_apps
 wait_app team-legal 300 || true

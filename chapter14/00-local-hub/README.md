@@ -2,25 +2,9 @@
 
 Every other example in this chapter builds on the setup created here: a kind cluster with Argo CD, bootstrapped by kubara, that reconciles a platform repository hosted on a local Git server.
 
-## What happens
+## What happens - Overview
 
-```
-┌────────────── your machine ───────────────┐
-│                                           │
-│  .work/platform  ──git push──►  Gitea     │   http://localhost:3000
-│  (platform repo)               (Docker,   │
-│   config.yaml                   kind net) │
-│   catalogs/                       │       │
-│   platform-components/            │ pull  │
-│   platform-configs/               ▼       │
-│   teams/                ┌─ kind: ch14-hub ─┐
-│                         │  Argo CD         │
-│                         │  ApplicationSets │
-│                         │  OpenBao, ESO    │
-│                         │  Traefik, Prom.  │
-│                         └──────────────────┘
-└───────────────────────────────────────────┘
-```
+![](../images/00-overview.png)
 
 `setup.sh` does three things:
 
@@ -83,7 +67,7 @@ Keep the port-forward as a fallback: `kubectl port-forward svc/argocd-server -n 
 
 Gitea UI: <http://localhost:3000>, user `kubara` / `kubara-local-123`. Every commit an example makes shows up here.
 
-Clean up everything: `./teardown.sh`.
+Clean up everything: `./teardown.sh`. (just only if you are finished, want to start fresh or tear down the environment)
 
 ## Learnings
 

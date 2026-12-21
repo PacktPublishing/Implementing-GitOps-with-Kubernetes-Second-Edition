@@ -6,10 +6,14 @@ source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"; require_hub
 HERE="$(cd "$(dirname "$0")" && pwd)"
 FROM="${1:-dev}"; TO="${2:-staging}"
 
-health=$(kubectl get application "team-ml-$FROM" -n argocd -o jsonpath='{.status.health.status}')
-result=$(eval_result "$FROM")
-[[ "$health" == "Healthy" && "$result" == PASS* ]] || die "gate closed: ml-$FROM is $health, evaluation: $result"
-ok "gate open: ml-$FROM is Healthy and its evaluation passed"
+if dry_run; then
+  warn "dry run: no cluster, so the gate (ml-$FROM Healthy, evaluation passed) is not checked"
+else
+  health=$(kubectl get application "team-ml-$FROM" -n argocd -o jsonpath='{.status.health.status}')
+  result=$(eval_result "$FROM")
+  [[ "$health" == "Healthy" && "$result" == PASS* ]] || die "gate closed: ml-$FROM is $health, evaluation: $result"
+  ok "gate open: ml-$FROM is Healthy and its evaluation passed"
+fi
 
 src="$CH14_PLATFORM_REPO/teams/ml-$FROM/model.env" dst="$CH14_PLATFORM_REPO/teams/ml-$TO/model.env"
 for k in MODEL MODEL_DIGEST; do

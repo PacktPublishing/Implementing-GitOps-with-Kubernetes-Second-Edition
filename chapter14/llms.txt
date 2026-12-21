@@ -10,6 +10,7 @@ Every change in these examples is a Git commit. The GitOps engine (Argo CD) is t
 - [README.md](README.md): overview, prerequisites, how the examples map to the chapter's four layers
 - [doctor.sh](doctor.sh): preflight checks (`--json` for machine-readable output)
 - [status.sh](status.sh): which examples are applied and where to resume (`--json`)
+- [run-all.sh](run-all.sh): all examples in order. `--dry-run [00-07 | 00,01 | 00-05]` renders the manifests to `.work/manifests/` without a cluster
 
 ## Examples
 

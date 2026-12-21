@@ -5,7 +5,9 @@
 #   ./ask.sh legal                      # legal -> llm-confidential: answer
 #   ./ask.sh legal public               # legal -> llm-public: blocked by the NetworkPolicy
 #   ./ask.sh docs public "Hi from docs"
-source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"; require_hub
+source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"
+runtime_only "it sends a prompt through the gateway"
+require_hub
 
 TEAM="${1:?usage: ./ask.sh <team> [confidential|internal|public] [message]}"
 CLASS=$(kubectl get ns "$TEAM" -o jsonpath='{.metadata.labels.data-class}' 2>/dev/null) \

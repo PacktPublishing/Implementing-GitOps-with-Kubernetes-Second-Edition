@@ -43,6 +43,24 @@ batch-inference-3-…       Running   <none>
 GPU usage team-research: total=2 borrowed=1
 ```
 
+Expected output of step 3:
+
+```bash
+✓ pushed: platform: time-slicing on the GPU nodes (4 replicas) (7fb8ad3)
+NODE                     GPUS   SHARING
+ch14-hub-control-plane   4      time-slicing
+
+POD                       PHASE     NODE
+batch-inference-1-md67b   Running   ch14-hub-control-plane
+batch-inference-2-gd8hd   Running   ch14-hub-control-plane
+
+WORKLOAD                      ADMITTED
+job-batch-inference-1-89d40   True
+job-batch-inference-2-86f5e   True
+job-batch-inference-3-6effe   False
+! Time-slicing gives no memory or fault isolation. The quota still caps research at 2 GPUs (1 own + 1 borrowed).
+```
+
 ## Diagrams
 
 Who decides what. Quota and capacity are two separate gates:

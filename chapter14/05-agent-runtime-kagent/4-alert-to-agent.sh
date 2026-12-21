@@ -2,7 +2,9 @@
 # Plays Alertmanager: the alert bridge sends the alert to the AI SRE agent over A2A
 # (JSON-RPC SendMessage, A2A v1), through the gateway's a2a-internal listener. Substrate restores or starts the
 # agent's actor on the team's WorkerPool; the agent calls read-only tools, then answers.
-source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"; require_hub
+source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"
+runtime_only "it sends an alert to the agent over A2A"
+require_hub
 # Rendered like an Alertmanager template: labels plus the runbook hint that the alert rule carries.
 ALERT="${1:-ALERT KubePodCrashLooping firing. labels: namespace=payments, deployment=checkout. Runbook: call k8s_get_resources with resource_type pod and namespace payments, then call k8s_get_pod_logs for every pod that is not Running, then propose a fix.}"
 

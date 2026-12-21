@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Puts the two runtime paths side by side. Every value comes from an object that Git declared.
 source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"
+runtime_only "it reads the runtime objects of both cases"
 row() { printf '%-22s %-46s %-46s %s\n' "$@"; }
 row DECISION "CASE A (legal/nda-review)" "CASE B (docs/docs-helper)" "DECIDED IN"
 row "data class" "$(kubectl get ns legal -o jsonpath='{.metadata.labels.data-class}')" \

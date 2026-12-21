@@ -9,6 +9,7 @@ env="$CH14_PLATFORM_REPO/teams/ml-prod/model.env"
 sed -i.bak "s|^MODEL_DIGEST=.*|MODEL_DIGEST=0000000000000000000000000000000000000000000000000000000000000000|" "$env" && rm -f "$env.bak"
 commit_and_push "ml-prod: bump model digest (broken on purpose)" --no-generate
 refresh_apps
+dry_run && warn "dry run: in the cluster the evaluation job now fails and team-ml-prod turns Degraded"
 log "waiting for the evaluation to fail"
 for _ in $(seq 1 60); do
   [[ "$(eval_result prod)" == FAIL* ]] && break
@@ -18,9 +19,7 @@ kubectl logs -n ml-prod job/evaluate --tail=5 || true
 "$HERE/status.sh"
 
 log "rollback: git revert"
-( cd "$CH14_PLATFORM_REPO"
-  git -c user.name="ch14 reader" -c user.email="reader@example.local" revert --no-edit HEAD >/dev/null
-  git push -q "$CH14_REPO_URL_PUSH" HEAD:main 2>&1 | { grep -v '^remote:' || true; } )
+revert_and_push HEAD
 refresh_apps
 # Argo CD retries a failed automated sync (default: 5 times, with backoff), and every retry
 # re-runs the failing evaluation against the *broken* commit. While that operation runs,

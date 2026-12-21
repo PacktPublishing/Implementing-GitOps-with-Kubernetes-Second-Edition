@@ -5,7 +5,9 @@
 #   ./ask-agent.sh marketing campaign-writer "Write a tagline for our GitOps platform."
 #   ./ask-agent.sh legal contract-review "Clause: the NDA lasts forever."
 #   ./ask-agent.sh sre ai-sre "Which pods in payments are not running?"
-source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"; require_hub
+source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"
+runtime_only "it sends a message to an agent over A2A"
+require_hub
 TEAM="${1:?usage: ./ask-agent.sh <team> <agent> [message]}"
 AGENT="${2:?usage: ./ask-agent.sh <team> <agent> [message]}"
 MSG="${3:-Hi from team $TEAM. Who are you, in one sentence?}"

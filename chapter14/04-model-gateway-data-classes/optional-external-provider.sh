@@ -34,7 +34,9 @@ if [[ "$PROVIDER" != "onprem" && -z "$MODEL" ]]; then
   die "name the provider's model, for example: $0 $PROVIDER $example"
 fi
 
-if [[ "$PROVIDER" != "onprem" ]]; then
+if [[ "$PROVIDER" != "onprem" ]] && dry_run; then
+  warn "dry run: the API key is not needed and nothing is stored in OpenBao"
+elif [[ "$PROVIDER" != "onprem" ]]; then
   [[ -n "${LLM_API_KEY:-}" ]] || die "export LLM_API_KEY first (the provider's API key)"
   token=$(kubectl -n openbao exec openbao-0 -c openbao -- sh -c \
     "tr -d '\n\r' < /openbao/data/local-bootstrap/init.json | sed -n 's/.*\"root_token\"[[:space:]]*:[[:space:]]*\"\([^\"]*\)\".*/\1/p'")

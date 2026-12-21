@@ -23,6 +23,49 @@ Different people change the platform for different reasons, yet every change tak
 ./4-rollback.sh
 ```
 
+possible output from 2-new-team-workload.sh
+
+```bash
+✓ pushed: team payments: first workload (a0d888f)
+==> waiting for Argo CD application team-payments
+✓ team-payments is Synced/Healthy
+NAME                    READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/hello   1/1     1            1           10s
+
+NAME                         DATA   AGE
+configmap/kube-root-ca.crt   1      10s
+configmap/team               2      10s
+configmap/team-info          2      10s
+```
+
+possible output from 3-security-patch.sh
+
+```bash
+✓ pushed: security: bump podinfo in hello-service to 6.9.3 (82fc760)
+==> waiting for the new image
+==> waiting for Argo CD application ch14-hub-hello-service
+✓ ch14-hub-hello-service is Synced/Healthy
+NAME                    IMAGE
+hello-service-podinfo   ghcr.io/stefanprodan/podinfo:6.9.3
+```
+
+possible output from 4-rollback.sh
+
+```bash
+==> reverting 82fc760: security: bump podinfo in hello-service to 6.9.3
+remote: . Processing 1 references
+remote: Processed 1 references in total
+==> waiting for Argo CD application ch14-hub-hello-service
+✓ ch14-hub-hello-service is Synced/Healthy
+NAME                    IMAGE
+hello-service-podinfo   ghcr.io/stefanprodan/podinfo:6.9.2
+6e9315c (HEAD -> main) Revert "security: bump podinfo in hello-service to 6.9.3"
+82fc760 security: bump podinfo in hello-service to 6.9.3
+a0d888f team payments: first workload
+d3d8573 platform: add team onboarding and hello-service from the ch14 catalog
+d10d42a kubara local hub (ch14-hub)
+```
+
 ## The catalog
 
 [`catalog/`](catalog) is a regular kubara catalog. You can copy its layout for your own services:

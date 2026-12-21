@@ -4,15 +4,9 @@
 
 A model is a deployable artifact, like a container image. It gets a digest, a pull request, a promotion path, and a gate. This example runs a small model endpoint (`contract-llm`) in three stages on your CPU and promotes a new model version through them, entirely with commits.
 
-## What happens
+## What happens - Overview
 
-```
-teams/ml-dev/model.env      MODEL=qwen2.5:1.5b  MODEL_DIGEST=65ec0654…   ← a bot's pull request
-teams/ml-staging/model.env  MODEL=qwen2.5:0.5b  MODEL_DIGEST=a8b0c515…   ← promoted when dev passed
-teams/ml-prod/model.env     MODEL=qwen2.5:0.5b  MODEL_DIGEST=a8b0c515…   ← promoted when staging passed
-            │
-            └── kustomize: models/contract-llm/base  (Ollama Deployment + Service + evaluation hook)
-```
+![](../images/03-overview.png)
 
 - Each stage is a team folder (`teams/ml-<stage>/`), delivered by the `team-onboarding` ApplicationSet from example 01.
 - `model.env` is the only file that differs between stages. A Kustomize `configMapGenerator` turns it into a ConfigMap with a content hash, so a model change rolls the Deployment.
@@ -39,6 +33,49 @@ teams/ml-prod/model.env     MODEL=qwen2.5:0.5b  MODEL_DIGEST=a8b0c515…   ← p
 ./3-promote.sh staging prod
 ./4-tag-drift-and-revert.sh
 ./status.sh
+```
+
+Expected output of the step 2:
+
+```bash
+ ./2-new-model-in-dev.sh
+
+✓ pushed: ml-dev: new model qwen2.5:1.5b@65ec06548149 (4da09b5)
+==> waiting for Argo CD application team-ml-dev
+✓ team-ml-dev is Synced/Healthy
+STAGE    MODEL          DIGEST     HEALTH     LAST EVALUATION
+dev      qwen2.5:1.5b   65ec0654   Healthy    PASS (sync 4da09b5)
+staging  qwen2.5:0.5b   a8b0c515   Healthy    PASS (sync 09600f5)
+prod     qwen2.5:0.5b   a8b0c515   Healthy    PASS (sync 09600f5)
+```
+
+Expected output of the step 3:
+
+```bash
+❯ ./3-promote.sh dev staging
+✓ gate open: ml-dev is Healthy and its evaluation passed
+✓ pushed: promote contract-llm: dev -> staging (qwen2.5:1.5b) (4f6f812)
+==> waiting for Argo CD application team-ml-staging
+✓ team-ml-staging is Synced/Healthy
+STAGE    MODEL          DIGEST     HEALTH     LAST EVALUATION
+dev      qwen2.5:1.5b   65ec0654   Healthy    PASS (sync 4da09b5)
+staging  qwen2.5:1.5b   65ec0654   Healthy    PASS (sync 4f6f812)
+prod     qwen2.5:0.5b   a8b0c515   Healthy    PASS (sync 09600f5)
+```
+
+Expected output of the step 4:
+
+```bash
+❯ ./3-promote.sh staging prod
+✓ gate open: ml-staging is Healthy and its evaluation passed
+✓ pushed: promote contract-llm: staging -> prod (qwen2.5:1.5b) (daaff0b)
+==> waiting for Argo CD application team-ml-prod
+✓ team-ml-prod is Synced/Healthy
+STAGE    MODEL          DIGEST     HEALTH     LAST EVALUATION
+dev      qwen2.5:1.5b   65ec0654   Healthy    PASS (sync 4da09b5)
+staging  qwen2.5:1.5b   65ec0654   Healthy    PASS (sync 4f6f812)
+prod     qwen2.5:1.5b   65ec0654   Healthy    PASS (sync daaff0b)
+prod     qwen2.5:1.5b   65ec0654   Healthy    PASS (sync 7fb8ad3)
 ```
 
 ## Diagrams

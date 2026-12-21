@@ -43,6 +43,22 @@ Git: scripts edit `.work/platform`, run `kubara generate`, commit, and push to a
   Many steps take 5–20 minutes, and `05/4` and `07` (CPU inference) take about 10 minutes each.
 - `export KUBECONFIG=$PWD/.work/platform/.local/kind.kubeconfig` before you run `kubectl` yourself.
 
+## Dry run: manifests without a cluster
+
+```bash
+./run-all.sh --dry-run              # all examples 00-07
+./run-all.sh --dry-run 00,01        # a list; 00-05 is a range; 02,04-06 combines both
+<step>.sh --dry-run                 # every step script; CH14_DRY_RUN=1 does the same
+```
+
+- Uses `.work/dry-run/platform` (never `.work/platform`), commits locally, never pushes, never calls the cluster.
+  `kubectl` is a silent no-op inside the scripts. It needs no human steps and no sudo.
+- Output: `.work/manifests/<example>/<step>/<nn>-<commit>/` with `README.txt`, `commit.diff`, `apps/*.yaml`, `crds/*.yaml`.
+  A file `apps/<app>.yaml.error.txt` means the chart didn't render; Argo CD would show a `ComparisonError`.
+- `run-all.sh --dry-run <sel>` recreates the dry-run repository and replays 00 up to the last selected example,
+  writing manifests only for the selected ones (`CH14_NO_EXPORT=1` for the others).
+- Use it to check a change to an example source before a real run: change `0*/`, run the dry run, read the manifests.
+
 ## Rules
 
 - **Change the platform only through Git.** Edit files in `.work/platform` (or the example folders),
@@ -58,7 +74,8 @@ Git: scripts edit `.work/platform`, run `kubara generate`, commit, and push to a
 
 | Path | What |
 |---|---|
-| `lib.sh` | Shared helpers: `add_catalog`, `set_service`, `copy_into_repo`, `commit_and_push`, `wait_app`, `wait_synced`, `terminate_op` |
+| `lib.sh` | Shared helpers: `add_catalog`, `set_service`, `copy_into_repo`, `commit_and_push`, `revert_and_push`, `wait_app`, `wait_synced`, `terminate_op`; dry run: `dry_run`, `runtime_only`, `export_manifests` |
+| `.work/dry-run/platform/`, `.work/manifests/` | Repository and rendered manifests of a dry run |
 | `0*/catalog/` | kubara catalogs (ServiceDefinitions, umbrella charts, value templates) |
 | `0*/teams/` | Team folders. `team.yaml` is a ConfigMap with `team` and `dataClass` |
 | `.work/platform/` | The generated platform repository (Git remote: Gitea at `http://localhost:3000`, user `kubara` / `kubara-local-123`). It has its own `AGENTS.md`, created by `kubara agents` |

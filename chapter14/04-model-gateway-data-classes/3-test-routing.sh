@@ -2,6 +2,7 @@
 # Sends the same prompt from both teams to every listener, to the model server directly,
 # and to the internet. The data class decides what works.
 source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"
+runtime_only "it sends prompts through the gateway"
 GW=http://model-gateway.agentgateway.svc
 # Ask for the model that prod serves right now (example 03 may have promoted a new one).
 MODEL=$(grep ^MODEL= "$CH14_PLATFORM_REPO/teams/ml-prod/model.env" 2>/dev/null | cut -d= -f2)

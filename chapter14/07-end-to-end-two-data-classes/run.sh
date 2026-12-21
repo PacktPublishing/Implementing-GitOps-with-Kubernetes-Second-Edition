@@ -14,6 +14,10 @@ echo; echo "################ Case B: public documentation agent (team docs)"
 "$FACTORY" docs docs-helper public public \
   "You answer questions about public product documentation in two sentences."
 
+if dry_run; then
+  warn "dry run: comparing the runtime paths and asking the agents needs the cluster - skipped"
+  exit 0
+fi
 echo; echo "################ What differed, and where it was decided"
 "$(dirname "$0")/compare.sh"
 

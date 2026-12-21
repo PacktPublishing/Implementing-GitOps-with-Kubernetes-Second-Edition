@@ -11,6 +11,8 @@
 #   modelTier: onprem | public                    (confidential allows onprem only)
 #
 # Set FACTORY_AUTOFIX=1 to let the factory correct a rejected modelTier, like an agent would.
+# With --dry-run there is no server-side dry run: the factory checks the same rules as the
+# agentclaim-guardrails policy against the dry-run repository, then commits locally.
 source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"; require_hub
 [[ $# -eq 5 ]] || die "usage: ./factory.sh <team> <name> <confidential|internal|public> <onprem|public> \"<instructions>\""
 TEAM="$1" NAME="$2" CLASS="$3" TIER="$4" INSTR="$5"
@@ -33,9 +35,31 @@ spec:
 EOT
 }
 
+# local_guardrails <tier>: the rules of agentclaim-guardrails (06 catalog), for a dry run without
+# a cluster. The namespace data class comes from teams/<team>/team.yaml, as in the cluster.
+local_guardrails() {
+  local tier="$1" ns_class max count
+  ns_class=$(yq '.data.dataClass // "none"' "$CH14_PLATFORM_REPO/teams/$TEAM/team.yaml" 2>/dev/null || echo none)
+  max=$(yq '.spec.hub.services.agent-platform-api.config.maxAgentsPerTeam // 3' "$CH14_PLATFORM_REPO/config.yaml")
+  count=$(find "$CH14_PLATFORM_REPO/teams/$TEAM" -name 'agent-*.yaml' ! -name "agent-$NAME.yaml" 2>/dev/null | wc -l | tr -d ' ')
+  case "$CLASS" in confidential|internal|public) ;; *)
+    echo "AgentClaims need spec.team and a spec.dataClass of confidential, internal, or public."; return 1;; esac
+  if [[ "$CLASS" == "confidential" && "$tier" != "onprem" ]]; then
+    echo "A confidential AgentClaim must use modelTier: onprem."; return 1; fi
+  if [[ "$CLASS" != "$ns_class" ]]; then
+    echo "spec.dataClass ($CLASS) must match the namespace data class ($ns_class)."; return 1; fi
+  if (( count >= max )); then
+    echo "Team quota reached: at most $max agents per team."; return 1; fi
+}
+
 attempt() {
   local tier="$1" out
   log "factory: AgentClaim $TEAM/$NAME (dataClass=$CLASS, modelTier=$tier)"
+  if dry_run; then
+    log "CI (dry run): the guardrail rules, checked locally against the dry-run repository"
+    if out=$(local_guardrails "$tier" 2>&1); then ok "CI passed"; TIER="$tier"; return 0; fi
+    printf '   %s\n' "$out"; return 1
+  fi
   log "CI: server-side dry run (CRD schema + Kyverno guardrails)"
   if out=$(render "$tier" | kubectl apply --dry-run=server -f - 2>&1); then
     ok "CI passed"; TIER="$tier"; return 0
@@ -55,6 +79,7 @@ fi
 
 render "$TIER" > "$claim_file"
 commit_and_push "factory: agent $NAME for team $TEAM ($CLASS, $TIER)" --no-generate
+dry_run && { ok "dry run: in the cluster kro now composes the agent from the claim"; exit 0; }
 refresh_apps
 wait_synced "team-$TEAM" 300
 log "waiting for kro to compose the agent and kagent to compile it on Agent Substrate"

@@ -4,14 +4,9 @@
 
 A software factory is just another platform user. It gets a Git workflow, not cluster access. This example builds the **AgentClaim** platform API with kro and puts a factory in front of it that only ever commits files.
 
-## What happens
+## What happens - Overview
 
-```
-request ──► factory.sh ──► AgentClaim YAML ──► CI: kubectl apply --dry-run=server ──► commit to teams/<team>/
-                                                  (CRD schema + Kyverno guardrails)        │
-                                                         │ rejected?                       ▼
-                                                         └──► nothing is committed      Argo CD ──► kro ──► kagent Agent ──► Substrate actor
-```
+![](../images/06-overview.png)
 
 **The platform API** (`catalog/.../agentclaim-rgd.yaml`, a kro `ResourceGraphDefinition`):
 

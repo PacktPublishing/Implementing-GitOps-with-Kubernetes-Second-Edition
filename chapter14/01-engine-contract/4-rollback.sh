@@ -6,8 +6,7 @@ source "$(cd "$(dirname "$0")/.." && pwd)/lib.sh"; require_hub
   sha=$(git log --format=%h --grep='^security: bump podinfo' -n1)
   [[ -n "$sha" ]] || die "no security patch commit found - run 3-security-patch.sh first"
   log "reverting $sha: $(git log --format=%s -n1 "$sha")"
-  git -c user.name="ch14 reader" -c user.email="reader@example.local" revert --no-edit "$sha" >/dev/null
-  git push -q "$CH14_REPO_URL_PUSH" HEAD:main )
+  revert_and_push "$sha" )
 refresh_apps
 for _ in $(seq 1 60); do
   img=$(kubectl get deploy -n hello-service -o jsonpath='{.items[0].spec.template.spec.containers[0].image}')
