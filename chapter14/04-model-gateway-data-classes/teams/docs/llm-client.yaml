@@ -1,0 +1,21 @@
+# A stand-in for an application or agent in this team. It only has curl, and it reaches
+# models through the gateway: http://model-gateway.agentgateway.svc:<listener port>
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: llm-client
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: llm-client}
+  template:
+    metadata:
+      labels: {app: llm-client}
+    spec:
+      containers:
+        - name: curl
+          image: curlimages/curl:8.17.0
+          command: ["sleep", "infinity"]
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+            limits: {memory: 32Mi}

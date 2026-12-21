@@ -1,0 +1,13 @@
+---
+apiVersion: v2
+name: hello-service
+description: Umbrella chart for podinfo, used to show a platform-wide security patch
+type: application
+version: 0.1.0
+dependencies:
+  - name: template-library
+    repository: file://../template-library
+    version: 0.5.0
+  - name: podinfo
+    repository: oci://ghcr.io/stefanprodan/charts
+    version: 6.9.2

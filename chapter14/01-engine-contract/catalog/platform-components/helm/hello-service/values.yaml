@@ -1,0 +1,6 @@
+---
+namespace: {}
+podinfo:
+  replicaCount: 1
+  ui:
+    message: "Delivered by the GitOps engine"

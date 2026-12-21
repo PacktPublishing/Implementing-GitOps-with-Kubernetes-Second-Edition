@@ -1,0 +1,10 @@
+---
+apiVersion: v2
+name: agent-pools
+description: A Substrate WorkerPool and the Harness "kagent" in every team namespace that runs agents
+type: application
+version: 0.1.0
+dependencies:
+  - name: template-library
+    repository: file://../template-library
+    version: 0.5.0

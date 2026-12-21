@@ -1,0 +1,14 @@
+---
+# Agent Substrate, part 1: the bootstrap (CA/JWT pools, trust bundles, API authentication)
+# and the pod-certificate controller. kubara deploys a service into the namespace that
+# carries its name, so the service is named after the namespace Substrate expects.
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: podcertificate-controller-system
+  annotations:
+    kubara.io/category: ai
+spec:
+  chartPath: agent-substrate-podcert
+  status: disabled
+  clusterTypes: [hub, spoke]

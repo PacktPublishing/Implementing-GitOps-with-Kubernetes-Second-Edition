@@ -1,0 +1,54 @@
+{{- if .Values.kagentPolicies }}
+# Layer 2 of the data-class enforcement: admission. In a namespace labeled
+# data-class=confidential, every kagent ModelConfig a team writes itself must use the
+# llm-confidential listener. (The platform's shared ModelConfigs in the kagent namespace
+# enforce the same rule through allowedNamespaces.)
+# The same policy runs in CI against the pull request, so most mistakes never reach the cluster.
+# (CEL-based ValidatingPolicy; Kyverno 1.20 no longer accepts kyverno.io/v1 ClusterPolicy.)
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: confidential-models-stay-inside
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        data-class: confidential
+    resourceRules:
+      - apiGroups: [api.kagent.dev]
+        apiVersions: [v1alpha3]
+        operations: [CREATE, UPDATE]
+        resources: [modelconfigs]
+  variables:
+    - name: allowedBaseUrl
+      expression: "'http://model-gateway.{{ .Values.gatewayNamespace }}.svc.cluster.local:{{ .Values.listeners.confidential }}/v1'"
+  validations:
+    - expression: >-
+        object.spec.provider == 'OpenAI' &&
+        object.spec.?openAI.?baseUrl.orValue('') == variables.allowedBaseUrl
+      messageExpression: >-
+        'Confidential namespaces may only use the llm-confidential gateway listener (' +
+        variables.allowedBaseUrl + '), not ' + object.spec.?openAI.?baseUrl.orValue('<none>')
+---
+# Kyverno's controllers need to read ModelConfigs; without this the policy stays
+# "not ready" with "missing permissions: get/list/watch api.kagent.dev/v1alpha3 modelconfigs".
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno:ai-guardrails:modelconfigs
+  labels:
+    rbac.kyverno.io/aggregate-to-admission-controller: "true"
+    rbac.kyverno.io/aggregate-to-background-controller: "true"
+    rbac.kyverno.io/aggregate-to-reports-controller: "true"
+rules:
+  - apiGroups: ["api.kagent.dev"]
+    resources: ["modelconfigs"]
+    verbs: ["get", "list", "watch"]
+{{- end }}

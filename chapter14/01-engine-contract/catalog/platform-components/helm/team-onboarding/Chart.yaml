@@ -1,0 +1,10 @@
+---
+apiVersion: v2
+name: team-onboarding
+description: ApplicationSet that turns every team folder in Git into an Argo CD Application
+type: application
+version: 0.1.0
+dependencies:
+  - name: template-library
+    repository: file://../template-library
+    version: 0.5.0

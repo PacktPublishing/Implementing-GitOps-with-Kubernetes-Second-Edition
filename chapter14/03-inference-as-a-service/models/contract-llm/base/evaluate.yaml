@@ -1,0 +1,46 @@
+# The quality gate. Argo CD runs it after every sync of the stage. If the served model
+# is not the digest that Git declares, or it fails the evaluation, the sync operation fails
+# and the promotion script refuses to promote the stage.
+# HookSucceeded removes a passed job right away; a failed job stays for its logs.
+# (With only BeforeHookCreation, a re-used job name let Argo CD read the old job's success.)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: evaluate
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: evaluate
+          image: curlimages/curl:8.17.0
+          envFrom:
+            - configMapRef:
+                name: model
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -eu
+              URL=http://contract-llm:11434
+              for i in $(seq 1 60); do curl -sf $URL/api/tags >/dev/null && break; sleep 5; done
+              served=$(curl -sf $URL/api/tags | tr -d '\n' | grep -o "\"name\":\"$MODEL\"[^}]*\"digest\":\"[a-f0-9]*\"" | grep -o '[a-f0-9]\{64\}' || true)
+              echo "model:    $MODEL"
+              echo "expected: ${MODEL_DIGEST}"
+              echo "served:   ${served:-<not found>}"
+              if [ "$served" != "$MODEL_DIGEST" ]; then
+                echo "FAIL: the served model is not the digest declared in Git"; exit 1
+              fi
+              score=0
+              ask() {
+                curl -sf $URL/api/chat -d "{\"model\":\"$MODEL\",\"stream\":false,\"options\":{\"temperature\":0},\"messages\":[{\"role\":\"user\",\"content\":\"$1\"}]}" \
+                  | grep -o '"content":"[^"]*"' | head -1
+              }
+              a=$(ask "What is 17 plus 25? Reply with the number only."); echo "Q1 -> $a"; echo "$a" | grep -q 42 && score=$((score+1))
+              a=$(ask "What is the capital of France? Reply with one word."); echo "Q2 -> $a"; echo "$a" | grep -qi paris && score=$((score+1))
+              echo "score: $score/2 (threshold ${EVAL_THRESHOLD})"
+              [ "$score" -ge "$EVAL_THRESHOLD" ] || { echo "FAIL: evaluation below threshold"; exit 1; }
+              echo "PASS"

@@ -1,0 +1,32 @@
+# The platform's models, one per data class. Each points at its gateway listener, and
+# allowedNamespaces decides which team namespaces may reference it (by the data-class label
+# that team.yaml sets). kagent itself refuses a reference from a namespace that is not allowed,
+# and Substrate infers the actor's egress from the ModelConfig: an agent can reach its
+# model's listener and nothing else.
+{{- $classes := dict
+  "confidential" (list "confidential")
+  "internal" (list "internal")
+  "public" (list "public" "internal") }}
+{{- range $class, $allowed := $classes }}
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: llm-{{ $class }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  provider: OpenAI
+  model: {{ index $.Values.models $class | default $.Values.model | quote }}
+  openAI:
+    baseUrl: http://{{ $.Values.gatewayHost }}:{{ index $.Values.listeners $class }}/v1
+    temperature: "0"
+  allowedNamespaces:
+    from: Selector
+    selector:
+      matchExpressions:
+        - key: data-class
+          operator: In
+          values: {{ toJson $allowed }}
+{{- end }}

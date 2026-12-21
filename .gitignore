@@ -105,3 +105,6 @@ kubeconfig.*
 # Override files: Tofu Controller writes the real backend to backend_override.tf
 **/override.tf
 **/*_override.tf
+
+
+.work/

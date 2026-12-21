@@ -1,0 +1,51 @@
+---
+namespace:
+  labels:
+    # Substrate's API admits clients only from opted-in namespaces.
+    ate.dev/api-access: "true"
+model: qwen2.5:1.5b
+# Per data class, if it differs from "model" (llm-public follows the external provider).
+models: {}
+# kagent UI behind the platform's ingress (host set per cluster in values.generated.yaml).
+ui:
+  ingress:
+    enabled: true
+    host: ""
+    className: traefik
+# Fully qualified: an actor's sandbox resolves names without the cluster's search domains.
+gatewayHost: model-gateway.agentgateway.svc.cluster.local
+listeners:
+  confidential: 8081
+  internal: 8082
+  public: 8083
+postgres:
+  image: postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
+  kubectlImage: alpine/k8s:1.35.0
+kagent:
+  controller:
+    substrateClientCertificate:
+      enabled: true
+  database:
+    postgres:
+      clientCertificate:
+        enabled: true
+  config:
+    substrate:
+      apiEndpoint: dns:///api.ate-system.svc:443
+      routerUrl: https://atenet-router.ate-system.svc:443
+  # Teams run agents on their own WorkerPools (service agent-pools). No pool in kagent's namespace.
+  substrateWorkerPool:
+    create: false
+  harnesses:
+    enabled: false
+  providers:
+    default: openAI
+    openAI:
+      provider: OpenAI
+      model: qwen2.5:1.5b
+      apiKeySecretRef: kagent-openai
+      apiKeySecretKey: OPENAI_API_KEY
+      # The agent never holds a real provider key. The gateway needs none here.
+      apiKey: not-used-the-gateway-needs-no-key
+      config:
+        baseUrl: http://model-gateway.agentgateway.svc.cluster.local:8082/v1

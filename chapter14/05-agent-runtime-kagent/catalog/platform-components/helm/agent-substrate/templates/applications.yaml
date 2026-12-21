@@ -1,0 +1,78 @@
+# An AppProject that may install exactly the Substrate charts into ate-system.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: agent-substrate
+  namespace: {{ .Values.argocdNamespace }}
+spec:
+  description: Agent Substrate charts, installed with the release names they expect
+  sourceRepos:
+    - {{ .Values.chartRepository | quote }}
+    - {{ printf "oci://%s" .Values.chartRepository | quote }}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: {{ .Values.substrateNamespace }}
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+{{- $apps := list
+  (dict "name" "substrate-crds" "wave" "0" "values" dict)
+  (dict "name" "substrate-atelet" "wave" "1" "values" .Values.atelet)
+  (dict "name" "substrate" "wave" "2" "values" .Values.substrate) }}
+{{- range $apps }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .name }}
+  namespace: {{ $.Values.argocdNamespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: {{ .wave | quote }}
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: agent-substrate
+  source:
+    repoURL: {{ $.Values.chartRepository | quote }}
+    chart: {{ .name }}
+    targetRevision: {{ $.Values.version | quote }}
+    helm:
+      releaseName: {{ .name }}
+      {{- with .values }}
+      valuesObject:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ $.Values.substrateNamespace }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+{{- end }}
+---
+# Substrate's connection strings to the bundled PostgreSQL in the kagent namespace
+# (see the kagent service). Logins use pod certificates, so these hold no passwords.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: substrate-postgres-readwrite
+  namespace: {{ .Values.substrateNamespace }}
+type: Opaque
+stringData:
+  readWriteConnectionString: postgresql://substrate_readwrite_user@kagent-postgresql.{{ .Values.kagentNamespace }}.svc:5432/kagent?sslmode=verify-full&sslrootcert=/run/servicedns.podcert.ate.dev/trust-bundle.pem&sslcert=/run/postgres.podcert.ate.dev/substrate_readwrite_user.pem&sslkey=/run/postgres.podcert.ate.dev/substrate_readwrite_user.pem
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: substrate-postgres-owner
+  namespace: {{ .Values.substrateNamespace }}
+type: Opaque
+stringData:
+  ownerConnectionString: postgresql://substrate_owner_user@kagent-postgresql.{{ .Values.kagentNamespace }}.svc:5432/kagent?sslmode=verify-full&sslrootcert=/run/servicedns.podcert.ate.dev/trust-bundle.pem&sslcert=/run/postgres.podcert.ate.dev/substrate_owner_user.pem&sslkey=/run/postgres.podcert.ate.dev/substrate_owner_user.pem

@@ -1,0 +1,40 @@
+---
+namespace: {}
+argocdNamespace: argocd
+substrateNamespace: ate-system
+kagentNamespace: kagent
+chartRepository: ghcr.io/kagent-dev/substrate/helm
+version: 1.0.0
+# Values for the substrate chart, as kagent's installer sets them (go/core/pkg/install/plan.go).
+substrate:
+  # The node agent is its own release (substrate-atelet) and rolls out first.
+  atelet:
+    enabled: false
+  # kagent needs both preview gates: per-template snapshot locations and the golden egress policy.
+  preview:
+    - PerTemplateSnapshotLocation
+    - GoldenEgressPolicy
+  postgres:
+    clientCertificates:
+      enabled: true
+  ateApi:
+    authorization:
+      bootstrapOwners:
+        - "spiffe://cluster.local/ns/kagent/sa/kagent-controller"
+        - "system:serviceaccount:ate-system:ate-client"
+  atenetRouter:
+    ingressAllowedSPIFFEIDs:
+      - "spiffe://cluster.local/ns/kagent/sa/kagent-controller"
+  # Which Secret namespaces an actor's atespace may read credentials from. The examples'
+  # team ModelConfigs carry no Secret (the gateway needs none), so kagent's own grant is enough.
+  credentialProvider:
+    namespacePolicies:
+      - atespace: kagent
+        allowedNamespaces: [kagent]
+atelet:
+  objectStore:
+    backend: s3
+    endpoint: http://rustfs.ate-system.svc:9000
+    region: us-east-1
+    pathStyle: true
+    credentialsSecret: kagent-rustfs-credentials
