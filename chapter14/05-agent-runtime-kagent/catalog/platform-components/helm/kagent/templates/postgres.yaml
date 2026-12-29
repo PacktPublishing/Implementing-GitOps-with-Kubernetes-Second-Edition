@@ -1,0 +1,261 @@
+{{- /*
+Bundled PostgreSQL for kagent and Agent Substrate - for local evaluation only.
+Logins use pod certificates (no passwords): the pod-certificate controller signs them
+from postgres-ca-pool, created by the Substrate bootstrap.
+
+Adapted from kagent's installer (go/core/pkg/install/bundled_postgres.yaml,
+Copyright 2026 The Kagent Authors, Apache License 2.0). The setup SQL in files/ comes
+from kagent (go/core/pkg/postgressetup/setup.sql) and Agent Substrate
+(pkg/postgressetup/setup.sql), both Apache License 2.0.
+*/ -}}
+{{- $ns := .Release.Namespace }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kagent-postgresql
+data:
+  postgresql.conf: |
+    listen_addresses = '*'
+    ssl = on
+    ssl_cert_file = '/run/servicedns.podcert.ate.dev/credential-bundle.pem'
+    ssl_key_file = '/run/servicedns.podcert.ate.dev/credential-bundle.pem'
+    ssl_ca_file = '/run/postgres.podcert.ate.dev/trust-bundle.pem'
+    hba_file = '/etc/postgresql/pg_hba.conf'
+  pg_hba.conf: |
+    local all all trust
+    hostssl all postgres all reject
+    hostssl kagent kagent_owner_user,kagent_readwrite_user,substrate_owner_user,substrate_readwrite_user all cert
+  reload-tls.sh: |
+    set -eu
+    trap 'exit 0' TERM INT
+    CERT=/run/servicedns.podcert.ate.dev/credential-bundle.pem
+    CA=/run/postgres.podcert.ate.dev/trust-bundle.pem
+    reloaded=""
+    while true; do
+      current="$(sha256sum "$CERT" "$CA" /etc/postgresql/pg_hba.conf)"
+      if [ "$current" != "$reloaded" ] \
+        && psql -U "$POSTGRES_USER" -d postgres -Atc 'SELECT pg_reload_conf()' >/dev/null 2>&1; then
+        reloaded="$current"
+      fi
+      sleep 60 &
+      wait $!
+    done
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kagent-postgresql
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 500Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kagent-postgresql
+  labels: &labels
+    app.kubernetes.io/name: kagent
+    app.kubernetes.io/instance: kagent
+    app.kubernetes.io/component: database
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: *labels
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      securityContext:
+        fsGroup: 70
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: tls-reloader
+          restartPolicy: Always
+          image: {{ .Values.postgres.image }}
+          securityContext:
+            runAsUser: 70
+          env:
+            - name: POSTGRES_USER
+              value: postgres
+          command: [/bin/sh, /etc/postgresql/reload-tls.sh]
+          volumeMounts:
+            - {name: config, mountPath: /etc/postgresql}
+            - {name: servicedns, mountPath: /run/servicedns.podcert.ate.dev, readOnly: true}
+            - {name: postgres-ca, mountPath: /run/postgres.podcert.ate.dev, readOnly: true}
+            - {name: socket, mountPath: /var/run/postgresql}
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+      containers:
+        - name: postgresql
+          image: {{ .Values.postgres.image }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: POSTGRES_DB, value: kagent}
+            - {name: POSTGRES_USER, value: postgres}
+            - {name: POSTGRES_HOST_AUTH_METHOD, value: trust}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          args: ["-c", "config_file=/etc/postgresql/postgresql.conf"]
+          ports:
+            - {name: postgresql, containerPort: 5432}
+          readinessProbe:
+            exec:
+              command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: [sh, -c, 'pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"']
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: config, mountPath: /etc/postgresql}
+            - {name: servicedns, mountPath: /run/servicedns.podcert.ate.dev, readOnly: true}
+            - {name: postgres-ca, mountPath: /run/postgres.podcert.ate.dev, readOnly: true}
+            - {name: socket, mountPath: /var/run/postgresql}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: kagent-postgresql
+        - name: config
+          configMap:
+            name: kagent-postgresql
+        - name: servicedns
+          projected:
+            defaultMode: 0600
+            sources:
+              - podCertificate:
+                  signerName: servicedns.podcert.ate.dev/identity
+                  keyType: ECDSAP256
+                  credentialBundlePath: credential-bundle.pem
+        - name: postgres-ca
+          projected:
+            sources:
+              - clusterTrustBundle:
+                  signerName: postgres.podcert.ate.dev/identity
+                  labelSelector:
+                    matchLabels:
+                      podcert.ate.dev/canarying: live
+                  path: trust-bundle.pem
+        - name: socket
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kagent-postgresql
+spec:
+  selector:
+    app.kubernetes.io/name: kagent
+    app.kubernetes.io/instance: kagent
+    app.kubernetes.io/component: database
+  ports:
+    - {name: postgresql, port: 5432, targetPort: postgresql}
+---
+# Connection strings only - the logins authenticate with pod certificates, not passwords.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kagent-postgres-owner
+type: Opaque
+stringData:
+  ownerConnectionString: postgresql://kagent_owner_user@kagent-postgresql.{{ $ns }}.svc:5432/kagent?sslmode=verify-full&sslrootcert=/run/postgres.podcert.ate.dev/trust-bundle.pem&sslcert=/run/postgres.podcert.ate.dev/kagent_owner_user.pem&sslkey=/run/postgres.podcert.ate.dev/kagent_owner_user.pem
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kagent-postgres-readwrite
+type: Opaque
+stringData:
+  readWriteConnectionString: postgresql://kagent_readwrite_user@kagent-postgresql.{{ $ns }}.svc:5432/kagent?sslmode=verify-full&sslrootcert=/run/postgres.podcert.ate.dev/trust-bundle.pem&sslcert=/run/postgres.podcert.ate.dev/kagent_readwrite_user.pem&sslkey=/run/postgres.podcert.ate.dev/kagent_readwrite_user.pem
+---
+# Creates the schemas, roles, and certificate logins for kagent and Substrate, once the
+# database runs. Idempotent: the scripts take an advisory lock and re-apply grants.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kagent-postgresql-setup
+data:
+  kagent-setup.sql: |
+{{ .Files.Get "files/kagent-setup.sql" | indent 4 }}
+  substrate-setup.sql: |
+{{ .Files.Get "files/substrate-setup.sql" | indent 4 }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kagent-postgresql-setup
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kagent-postgresql-setup
+rules:
+  - apiGroups: [apps]
+    resources: [deployments]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kagent-postgresql-setup
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kagent-postgresql-setup
+subjects:
+  - kind: ServiceAccount
+    name: kagent-postgresql-setup
+    namespace: {{ $ns }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kagent-postgresql-setup-{{ .Chart.Version | replace "." "-" }}
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      serviceAccountName: kagent-postgresql-setup
+      restartPolicy: OnFailure
+      volumes:
+        - name: sql
+          configMap:
+            name: kagent-postgresql-setup
+      containers:
+        - name: setup
+          image: {{ .Values.postgres.kubectlImage }}
+          volumeMounts: [{name: sql, mountPath: /sql}]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              kubectl rollout status deployment/kagent-postgresql --timeout=15m
+              { echo 'BEGIN;'; cat /sql/kagent-setup.sql; echo; cat /sql/substrate-setup.sql; echo; echo 'COMMIT;'; } > /tmp/setup.sql
+              kubectl exec -i deployment/kagent-postgresql -c postgresql -- \
+                psql --no-psqlrc --set=ON_ERROR_STOP=1 --username postgres --dbname kagent \
+                --set=kagent_schema=kagent --set=kagent_owner_role=kagent_owner --set=kagent_owner_user=kagent_owner_user \
+                --set=kagent_owner_password= --set=kagent_readwrite_role=kagent_readwrite \
+                --set=kagent_readwrite_user=kagent_readwrite_user --set=kagent_readwrite_password= \
+                --set=substrate_schema=substrate --set=substrate_owner_role=substrate_owner \
+                --set=substrate_owner_user=substrate_owner_user --set=substrate_owner_password= \
+                --set=substrate_readwrite_role=substrate_readwrite --set=substrate_readwrite_user=substrate_readwrite_user \
+                --set=substrate_readwrite_password= < /tmp/setup.sql
+              echo "PostgreSQL setup complete"

@@ -1,0 +1,10 @@
+---
+apiVersion: v2
+name: agent-substrate
+description: Argo CD Applications for the Agent Substrate charts (substrate-crds, substrate-atelet, substrate) with the release names they expect
+type: application
+version: 0.2.0
+dependencies:
+  - name: template-library
+    repository: file://../template-library
+    version: 0.5.0

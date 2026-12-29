@@ -1,0 +1,60 @@
+{{- $advertised := .Values.gpusPerNode -}}
+{{- if eq .Values.sharingMode "time-slicing" }}{{ $advertised = mul .Values.gpusPerNode .Values.replicas }}{{ end -}}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gpu-simulator
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: gpu-simulator
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "patch"]
+  - apiGroups: [""]
+    resources: ["nodes/status"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: gpu-simulator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: gpu-simulator
+subjects:
+  - kind: ServiceAccount
+    name: gpu-simulator
+    namespace: {{ .Release.Namespace }}
+---
+# The Job name carries a hash of the settings. A change of the sharing mode in config.yaml
+# renders a Job with a new name, Argo CD creates it and prunes the old one.
+# (A Sync hook would not work here: hooks are not part of the diff, so a change to the hook
+# alone never triggers a sync.)
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: advertise-gpus-{{ printf "%v-%v-%v-%v-%v-%v" .Chart.Version .Values.gpusPerNode .Values.gpuClass .Values.sharingMode .Values.replicas .Values.kubectlImage | sha256sum | trunc 8 }}
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      serviceAccountName: gpu-simulator
+      restartPolicy: OnFailure
+      containers:
+        - name: advertise
+          image: {{ .Values.kubectlImage }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              set -e
+              for n in $(kubectl get nodes -o name); do
+                kubectl label "$n" --overwrite gpu-class={{ .Values.gpuClass }} \
+                  nvidia.com/gpu.present=true nvidia.com/gpu.sharing-strategy={{ .Values.sharingMode }}
+                kubectl patch "$n" --subresource=status --type=json \
+                  -p '[{"op":"add","path":"/status/capacity/nvidia.com~1gpu","value":"{{ $advertised }}"}]'
+                echo "$n: advertised {{ $advertised }} x nvidia.com/gpu ({{ .Values.sharingMode }})"
+              done

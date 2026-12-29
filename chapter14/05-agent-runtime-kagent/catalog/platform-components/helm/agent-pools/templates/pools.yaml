@@ -1,0 +1,47 @@
+# One WorkerPool per team namespace (kagent resolves an Agent's Harness and WorkerPool in the
+# Agent's own namespace), and one Harness named "kagent" that runs kagent's agent loop on it.
+# The pool is platform configuration: team folders only declare Agents and AgentTemplates.
+{{- range .Values.teams }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agent-worker
+  namespace: {{ . }}
+---
+apiVersion: ate.dev/v1
+kind: WorkerPool
+metadata:
+  name: agents
+  namespace: {{ . }}
+  labels:
+    kagent.dev/worker-pool-name: agents
+    kagent.dev/worker-pool-namespace: {{ . }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  replicas: {{ $.Values.replicas }}
+  workerImage: {{ $.Values.workerImage | quote }}
+  sandboxClasses:
+    - name: gvisor
+      configRef:
+        name: gvisor-default
+  template:
+    serviceAccountName: agent-worker
+    resources: {{- toYaml $.Values.resources | nindent 6 }}
+---
+apiVersion: api.kagent.dev/v1alpha3
+kind: Harness
+metadata:
+  name: kagent
+  namespace: {{ . }}
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  kagent: {}
+  substrate:
+    workerPoolRef:
+      name: agents
+    snapshotPolicy:
+      location: {{ $.Values.snapshotLocation | quote }}
+{{- end }}

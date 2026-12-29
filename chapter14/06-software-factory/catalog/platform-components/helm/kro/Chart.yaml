@@ -1,0 +1,13 @@
+---
+apiVersion: v2
+name: kro
+description: Umbrella chart for kro (Kube Resource Orchestrator)
+type: application
+version: 0.1.0
+dependencies:
+  - name: template-library
+    repository: file://../template-library
+    version: 0.5.0
+  - name: kro
+    repository: oci://registry.k8s.io/kro/charts
+    version: 0.10.0

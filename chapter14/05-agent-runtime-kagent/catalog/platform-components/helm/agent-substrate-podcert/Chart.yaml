@@ -1,0 +1,13 @@
+---
+apiVersion: v2
+name: agent-substrate-podcert
+description: Agent Substrate bootstrap (identity pools, trust bundles, API authentication) and the pod-certificate controller
+type: application
+version: 0.1.1
+dependencies:
+  - name: template-library
+    repository: file://../template-library
+    version: 0.5.0
+  - name: substrate-podcert
+    repository: oci://ghcr.io/kagent-dev/substrate/helm
+    version: 1.0.0

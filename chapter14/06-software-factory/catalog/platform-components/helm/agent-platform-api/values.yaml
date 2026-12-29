@@ -1,0 +1,5 @@
+---
+namespace: {}
+maxAgentsPerTeam: 3
+guardrails: true
+gatewayHost: model-gateway.agentgateway.svc

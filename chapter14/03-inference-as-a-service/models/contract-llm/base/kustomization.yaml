@@ -1,0 +1,9 @@
+# The model endpoint, owned by the ML team. Overlays per stage (teams/ml-*) pick the model.
+# In production you would declare this as a KServe InferenceService; locally a plain
+# Deployment of Ollama keeps the example small and CPU-only.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml
+  - service.yaml
+  - evaluate.yaml

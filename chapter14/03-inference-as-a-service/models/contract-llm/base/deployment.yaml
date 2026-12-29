@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: contract-llm
+  labels:
+    app.kubernetes.io/name: contract-llm
+    app.kubernetes.io/component: model-server
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # one model copy at a time keeps the kind node within memory
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: contract-llm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: contract-llm
+        app.kubernetes.io/component: model-server
+    spec:
+      initContainers:
+        # Pull exactly the model that Git declares before the server starts.
+        - name: pull-model
+          image: ollama/ollama:0.40.21
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              ollama serve >/dev/null 2>&1 &
+              sleep 3
+              echo "pulling $MODEL"
+              ollama pull "$MODEL"
+          envFrom:
+            - configMapRef:
+                name: model
+          env:
+            - name: OLLAMA_MODELS
+              value: /models
+          volumeMounts:
+            - name: models
+              mountPath: /models
+      containers:
+        - name: ollama
+          image: ollama/ollama:0.40.21
+          ports:
+            - name: http
+              containerPort: 11434
+          envFrom:
+            - configMapRef:
+                name: model
+          env:
+            - name: OLLAMA_MODELS
+              value: /models
+            - name: OLLAMA_HOST
+              value: 0.0.0.0:11434
+            # Unload the model after 10 idle minutes so three stages fit into a laptop's memory.
+            - name: OLLAMA_KEEP_ALIVE
+              value: 10m
+          readinessProbe:
+            httpGet:
+              path: /api/tags
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              memory: 3Gi
+          volumeMounts:
+            - name: models
+              mountPath: /models
+      volumes:
+        - name: models
+          emptyDir:
+            sizeLimit: 4Gi

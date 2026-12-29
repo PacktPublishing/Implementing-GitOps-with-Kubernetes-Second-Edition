@@ -1,0 +1,8 @@
+---
+namespace: {}
+gpusPerNode: 1
+gpuClass: sim-h100
+sharingMode: exclusive
+replicas: 4
+# Needs a shell: registry.k8s.io/kubectl is distroless and has none.
+kubectlImage: alpine/kubectl:1.35.0

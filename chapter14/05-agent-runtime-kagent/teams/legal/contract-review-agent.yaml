@@ -1,0 +1,19 @@
+# A confidential agent with an inline template. It uses the platform's llm-confidential
+# ModelConfig, the only shared model that namespaces labeled data-class=confidential may
+# reference. Its actor can reach that listener and nothing else.
+apiVersion: api.kagent.dev/v1alpha3
+kind: Agent
+metadata:
+  name: contract-review
+spec:
+  harnessRef:
+    name: kagent
+  template:
+    inline:
+      description: Checks NDA clauses against the legal team's playbook. Confidential data class.
+      modelConfig:
+        name: llm-confidential
+        namespace: kagent
+      systemPrompt: |
+        You review NDA clauses. For each clause, say whether it is standard, unusual, or
+        risky, in one short sentence. Never quote personal data back.

@@ -1,0 +1,7 @@
+# Application team: the entry point into the platform's GPU quota.
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: LocalQueue
+metadata:
+  name: gpu
+spec:
+  clusterQueue: team-legal

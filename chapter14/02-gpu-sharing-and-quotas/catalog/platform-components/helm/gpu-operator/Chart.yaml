@@ -1,0 +1,13 @@
+---
+apiVersion: v2
+name: gpu-operator
+description: Umbrella chart for the NVIDIA GPU Operator with a sharing mode chosen in config.yaml
+type: application
+version: 0.1.0
+dependencies:
+  - name: template-library
+    repository: file://../template-library
+    version: 0.5.0
+  - name: gpu-operator
+    repository: https://helm.ngc.nvidia.com/nvidia
+    version: v26.7.3

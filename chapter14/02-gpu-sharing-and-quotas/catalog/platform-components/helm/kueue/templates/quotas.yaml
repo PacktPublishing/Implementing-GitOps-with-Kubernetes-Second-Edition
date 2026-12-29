@@ -1,0 +1,44 @@
+{{- range .Values.resourceFlavors }}
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ResourceFlavor
+metadata:
+  name: {{ .name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  nodeLabels:
+    {{- toYaml .nodeLabels | nindent 4 }}
+{{- end }}
+{{- range .Values.clusterQueues }}
+---
+apiVersion: kueue.x-k8s.io/v1beta2
+kind: ClusterQueue
+metadata:
+  name: {{ .name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  namespaceSelector:
+    matchLabels:
+      kubara.io/team: {{ .team }}
+  {{- with .cohort }}
+  cohortName: {{ . }}
+  {{- end }}
+  resourceGroups:
+    - coveredResources: ["cpu", "memory", "nvidia.com/gpu"]
+      flavors:
+        - name: {{ .flavor }}
+          resources:
+            - name: cpu
+              nominalQuota: {{ .cpu | default "4" | quote }}
+            - name: memory
+              nominalQuota: {{ .memory | default "8Gi" }}
+            - name: nvidia.com/gpu
+              nominalQuota: {{ .gpu }}
+              {{- if hasKey . "borrowingLimit" }}
+              borrowingLimit: {{ .borrowingLimit }}
+              {{- end }}
+{{- end }}

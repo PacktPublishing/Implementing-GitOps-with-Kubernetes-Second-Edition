@@ -1,0 +1,11 @@
+---
+namespace: {}
+kueue:
+  # Kueue's visibility server needs a RoleBinding in kube-system
+  # (enableVisibilityAuthReaderRoleBinding, default true). Keep it enabled,
+  # otherwise the controller crash-loops on extension-apiserver-authentication.
+  enableVisibilityAuthReaderRoleBinding: true
+# Quotas are platform configuration. They live in
+# platform-configs/<cluster>/helm/kueue/values-quotas.yaml, not in the chart.
+resourceFlavors: []
+clusterQueues: []

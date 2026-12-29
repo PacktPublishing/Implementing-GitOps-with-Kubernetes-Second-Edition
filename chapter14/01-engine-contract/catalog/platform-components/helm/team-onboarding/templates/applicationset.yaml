@@ -1,0 +1,46 @@
+# One Application per team folder below {{ .Values.teamsPath }}/ that contains a team.yaml.
+# team.yaml is a ConfigMap named "team" with the team's name and data class. The generator
+# reads it, and both values become namespace labels that platform objects (Kueue queues,
+# policies, network rules) select on. Being a real Kubernetes object, it deploys with the
+# rest of the folder and works for plain folders and Kustomize folders alike.
+# Changes to team.yaml go through review by the data owner (CODEOWNERS), like any other commit.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: teams   # must differ from the service name: kubara owns an ApplicationSet with that name
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: {{ .Values.repoURL | quote }}
+        revision: {{ .Values.targetRevision | quote }}
+        files:
+          - path: {{ printf "%s/*/team.yaml" .Values.teamsPath | quote }}
+  template:
+    metadata:
+      name: {{ `'team-{{ .path.basename }}'` }}
+      labels:
+        kubara.io/team: {{ `'{{ .data.team }}'` }}
+        kubara.io/data-class: {{ `'{{ .data.dataClass }}'` }}
+    spec:
+      project: {{ .Values.project | quote }}
+      source:
+        repoURL: {{ .Values.repoURL | quote }}
+        targetRevision: {{ .Values.targetRevision | quote }}
+        path: {{ `'{{ .path.path }}'` }}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: {{ `'{{ .path.basename }}'` }}
+      syncPolicy:
+        managedNamespaceMetadata:
+          labels:
+            kubara.io/team: {{ `'{{ .data.team }}'` }}
+            data-class: {{ `'{{ .data.dataClass }}'` }}
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true

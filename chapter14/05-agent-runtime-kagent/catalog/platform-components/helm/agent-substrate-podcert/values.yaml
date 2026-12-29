@@ -1,0 +1,13 @@
+---
+namespace: {}
+substrateNamespace: ate-system
+kagentNamespace: kagent
+images:
+  openssl: alpine/openssl:3.5.9
+  kubectl: alpine/k8s:1.35.0
+substrate-podcert:
+  # kagent's controller authenticates to PostgreSQL with pod certificates signed for
+  # these database users (namespace/serviceaccount=user).
+  postgresClients:
+    - kagent/kagent-controller=kagent_owner_user
+    - kagent/kagent-controller=kagent_readwrite_user

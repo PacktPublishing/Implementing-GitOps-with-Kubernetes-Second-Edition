@@ -1,0 +1,9 @@
+# Read by the team-onboarding ApplicationSet (example 01). Owned by the team,
+# reviewed by the data owner (CODEOWNERS). The data class drives routing and policies.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: team
+data:
+  team: legal
+  dataClass: confidential

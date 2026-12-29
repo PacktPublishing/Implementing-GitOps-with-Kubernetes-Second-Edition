@@ -1,0 +1,7 @@
+---
+apiVersion: kubara.io/v1alpha1
+kind: Catalog
+metadata:
+  name: ch14-factory
+spec:
+  version: 0.1.0

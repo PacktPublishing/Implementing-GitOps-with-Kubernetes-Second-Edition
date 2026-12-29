@@ -1,0 +1,11 @@
+# Used by 3-policy-rejects-public-model.sh, attempt 1: the confidential team writes its
+# own ModelConfig on the public listener. Kyverno rejects it at admission.
+apiVersion: api.kagent.dev/v1alpha3
+kind: ModelConfig
+metadata:
+  name: contract-model-public
+spec:
+  provider: OpenAI
+  model: qwen2.5:1.5b
+  openAI:
+    baseUrl: http://model-gateway.agentgateway.svc.cluster.local:8083/v1   # llm-public listener - not allowed here

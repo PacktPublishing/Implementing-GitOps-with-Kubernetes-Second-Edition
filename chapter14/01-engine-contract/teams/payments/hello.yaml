@@ -1,0 +1,28 @@
+# A team workload. The team owns this folder; the platform owns how it is delivered.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: team-info
+data:
+  owner: payments
+  dataClass: internal
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hello
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: hello}
+  template:
+    metadata:
+      labels: {app: hello}
+    spec:
+      containers:
+        - name: hello
+          image: ghcr.io/stefanprodan/podinfo:6.9.2
+          ports: [{containerPort: 9898}]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 64Mi}

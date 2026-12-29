@@ -1,0 +1,123 @@
+{{- $ann := dict "argocd.argoproj.io/sync-wave" "1" "argocd.argoproj.io/sync-options" "SkipDryRunOnMissingResource=true" }}
+# One Gateway, one listener per data class. Network policy decides which namespace may
+# reach which port; the route behind each listener decides where a prompt may go.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: model-gateway
+  annotations: {{- toYaml $ann | nindent 4 }}
+spec:
+  gatewayClassName: agentgateway
+  listeners:
+    {{- range $class, $port := .Values.listeners }}
+    - name: llm-{{ $class }}
+      protocol: HTTP
+      port: {{ $port }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+    {{- end }}
+    # Agent-to-agent (A2A) calls, one listener per data class as well. The routes behind them
+    # are generated per team namespace by ai-guardrails (a2a.yaml, example 05).
+    {{- range $class, $port := .Values.a2aListeners }}
+    - name: a2a-{{ $class }}
+      protocol: HTTP
+      port: {{ $port }}
+      allowedRoutes:
+        namespaces:
+          from: Same
+    {{- end }}
+---
+# On-premises model, served by the ML team (example 03).
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: onprem
+  annotations: {{- toYaml $ann | nindent 4 }}
+spec:
+  ai:
+    provider:
+      openai: {}
+      host: {{ .Values.onpremModelHost }}
+      port: {{ .Values.onpremModelPort }}
+      path: /v1/chat/completions
+{{- $ext := .Values.external }}
+{{- if ne .Values.publicProvider "onprem" }}
+---
+# External provider. Attached only to the public listener; confidential and internal
+# prompts never reach it. Agents always speak the OpenAI chat API to the gateway; for
+# native providers (anthropic, gemini) agentgateway translates the request.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: external
+  annotations: {{- toYaml $ann | nindent 4 }}
+  labels:
+    ai.ch14/provider: {{ $ext.name | default .Values.publicProvider }}
+spec:
+  ai:
+    provider:
+      {{- if has .Values.publicProvider (list "openai" "anthropic" "gemini") }}
+      {{ .Values.publicProvider }}:
+        {{- with $ext.model }}
+        model: {{ . | quote }}
+        {{- else }} {}
+        {{- end }}
+      {{- else }}
+      # OpenAI-compatible API (OpenRouter, Mistral, Groq, DeepSeek, a self-hosted vLLM, ...)
+      openai:
+        {{- with $ext.model }}
+        model: {{ . | quote }}
+        {{- else }} {}
+        {{- end }}
+      host: {{ required "external.host is required for openai-compatible providers" $ext.host }}
+      port: {{ $ext.port | default 443 }}
+      path: {{ $ext.path | default "/v1/chat/completions" }}
+      {{- end }}
+  policies:
+    auth:
+      secretRef:
+        name: external-llm-secret
+    {{- if and (not (has .Values.publicProvider (list "openai" "anthropic" "gemini"))) (eq (int ($ext.port | default 443)) 443) }}
+    tls:
+      sni: {{ $ext.host }}
+    {{- end }}
+---
+# Git holds a reference to the key, never the key. The value lives in OpenBao at
+# kv/agentgateway/<provider name> (see optional-external-provider.sh).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: external-llm-secret
+spec:
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: {{ .Values.secretStore }}
+  target:
+    name: external-llm-secret
+  data:
+    - secretKey: Authorization
+      remoteRef:
+        key: agentgateway/{{ $ext.name | default .Values.publicProvider }}
+        property: apiKey
+{{- end }}
+{{- range $class, $port := .Values.listeners }}
+{{- $backend := "onprem" }}
+{{- if and (eq $class "public") (ne $.Values.publicProvider "onprem") }}{{ $backend = "external" }}{{ end }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: llm-{{ $class }}
+  annotations: {{- toYaml $ann | nindent 4 }}
+spec:
+  parentRefs:
+    - name: model-gateway
+      sectionName: llm-{{ $class }}
+  rules:
+    - backendRefs:
+        - name: {{ $backend }}
+          group: agentgateway.dev
+          kind: AgentgatewayBackend
+{{- end }}

@@ -1,0 +1,24 @@
+---
+# The real NVIDIA GPU Operator, as shown in the chapter. Without a GPU node there is
+# nothing for it to do, so the example only renders it (see render-gpu-operator.sh).
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: gpu-operator
+  annotations:
+    kubara.io/category: gpu
+spec:
+  chartPath: gpu-operator
+  status: disabled
+  clusterTypes: [spoke]
+  configSchema:
+    type: object
+    properties:
+      sharingMode:
+        type: string
+        enum: [exclusive, time-slicing, mig]
+        default: exclusive
+      replicas:
+        type: integer
+        default: 4
+        description: Time-slicing replicas per GPU.

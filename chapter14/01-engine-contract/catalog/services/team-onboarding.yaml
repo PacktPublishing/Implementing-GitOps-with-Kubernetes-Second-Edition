@@ -1,0 +1,20 @@
+---
+# Onboards every folder below teams/ as one Argo CD Application.
+# Teams never get cluster access; they get a folder in Git.
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: team-onboarding
+  annotations:
+    kubara.io/category: platform
+spec:
+  chartPath: team-onboarding
+  status: disabled
+  clusterTypes: [hub, spoke]
+  configSchema:
+    type: object
+    properties:
+      teamsPath:
+        type: string
+        default: teams
+        description: Folder in the platform repository whose sub-folders are onboarded as team applications.

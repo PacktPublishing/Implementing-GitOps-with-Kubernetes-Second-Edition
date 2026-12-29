@@ -1,0 +1,149 @@
+{{- if .Values.kagentPolicies }}
+{{- $gwNs := .Values.gatewayNamespace }}
+{{- $kNs := .Values.kagentNamespace }}
+# Agent-to-agent (A2A) calls go through the gateway, and only within one data class.
+# Without this, any pod could call any agent at kagent-controller:8083/agents/<ns>/<name>:
+# a confidential namespace could send its data to a public agent whose model is an external
+# provider. A NetworkPolicy sees ports, not paths, so it can't tell those agents apart.
+#
+#   1. a route per team namespace: /agents/<team>/... on the listener of the team's data class
+#   2. the gateway listener a2a-<class> accepts only namespaces of that data class
+#   3. kagent's A2A port accepts only the gateway (and kagent, Substrate), no team namespace
+#
+# 1. Kyverno generates the route from the namespace label, like the confidential NetworkPolicy.
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: a2a-route-per-team
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    policies.kyverno.io/title: Each team's agents are reachable over A2A only on its data class listener
+spec:
+  evaluation:
+    generateExisting:
+      enabled: true
+    synchronize:
+      enabled: true
+    admission:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: team-with-data-class
+      expression: "object.metadata.?labels[?'data-class'].orValue('') in ['confidential', 'internal', 'public']"
+  variables:
+    - name: team
+      expression: "object.metadata.name"
+    - name: dataClass
+      expression: "object.metadata.labels['data-class']"
+    - name: downstream
+      expression: >-
+        [
+          {
+            "kind": dyn("HTTPRoute"),
+            "apiVersion": dyn("gateway.networking.k8s.io/v1"),
+            "metadata": dyn({
+              "name": dyn("a2a-" + variables.team),
+              "labels": dyn({"created-by": dyn("kyverno"), "data-class": dyn(variables.dataClass)})
+            }),
+            "spec": dyn({
+              "parentRefs": dyn([{"name": dyn("model-gateway"), "sectionName": dyn("a2a-" + variables.dataClass)}]),
+              "rules": dyn([{
+                "matches": dyn([{"path": dyn({"type": dyn("PathPrefix"), "value": dyn("/agents/" + variables.team)})}]),
+                "backendRefs": dyn([{"name": dyn("kagent-controller"), "namespace": dyn("{{ $kNs }}"), "port": dyn(8083)}])
+              }])
+            })
+          }
+        ]
+  generate:
+    - expression: generator.Apply("{{ $gwNs }}", variables.downstream)
+---
+# Lets the routes in the gateway namespace point at kagent's controller.
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: a2a-from-gateway
+  namespace: {{ $kNs }}
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: {{ $gwNs }}
+  to:
+    - group: ""
+      kind: Service
+      name: kagent-controller
+---
+# 2. Each A2A listener accepts only namespaces of its data class. The model listeners and the
+# proxy's metrics and health ports stay open, as before.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: a2a-listener-per-data-class
+  namespace: {{ $gwNs }}
+spec:
+  podSelector:
+    matchLabels:
+      gateway.networking.k8s.io/gateway-name: model-gateway
+  policyTypes: [Ingress]
+  ingress:
+    - ports:
+        {{- range $class, $port := .Values.listeners }}
+        - {protocol: TCP, port: {{ $port }}}
+        {{- end }}
+        - {protocol: TCP, port: 15020}
+        - {protocol: TCP, port: 15021}
+    {{- range $class, $port := .Values.a2aListeners }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              data-class: {{ $class }}
+      ports:
+        - {protocol: TCP, port: {{ $port }}}
+    {{- end }}
+---
+# 3. kagent's A2A port is no longer reachable from team namespaces: only the gateway, kagent
+# itself (UI), and Agent Substrate may call it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: a2a-only-through-gateway
+  namespace: {{ $kNs }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: kagent
+      app.kubernetes.io/component: controller
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $gwNs }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $kNs }}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.substrateNamespace }}
+      ports:
+        - {protocol: TCP, port: 8083}
+---
+# Kyverno's background controller creates and updates the generated routes.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno:ai-guardrails:httproutes
+  labels:
+    rbac.kyverno.io/aggregate-to-background-controller: "true"
+    rbac.kyverno.io/aggregate-to-admission-controller: "true"
+rules:
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["httproutes"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+{{- end }}

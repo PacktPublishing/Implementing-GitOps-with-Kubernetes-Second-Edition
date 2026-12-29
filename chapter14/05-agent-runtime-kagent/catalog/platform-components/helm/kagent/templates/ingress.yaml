@@ -1,0 +1,26 @@
+{{- if .Values.ui.ingress.enabled }}
+# The kagent UI on its own host, next to the other platform UIs (Argo CD, Grafana, OpenBao)
+# behind kubara's Traefik. Its own host, not a path: the UI expects to be served from "/".
+# The UI has no login of its own. Locally the LoadBalancer IP is reachable only from your
+# machine; in production, put authentication in front (for example kubara's oauth2-proxy
+# middleware on Traefik).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: kagent-ui
+spec:
+  {{- with .Values.ui.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ required "ui.ingress.host is required" .Values.ui.ingress.host }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}-ui
+                port:
+                  number: 8080
+{{- end }}

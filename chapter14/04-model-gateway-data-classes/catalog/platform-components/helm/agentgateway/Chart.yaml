@@ -1,0 +1,16 @@
+---
+apiVersion: v2
+name: agentgateway
+description: Umbrella chart for agentgateway plus the data-class listeners, backends, and routes
+type: application
+version: 0.2.0
+dependencies:
+  - name: template-library
+    repository: file://../template-library
+    version: 0.5.0
+  - name: agentgateway-crds
+    repository: oci://cr.agentgateway.dev/charts
+    version: v1.8.1
+  - name: agentgateway
+    repository: oci://cr.agentgateway.dev/charts
+    version: v1.8.1

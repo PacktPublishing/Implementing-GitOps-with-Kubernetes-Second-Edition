@@ -1,0 +1,214 @@
+# Chapter 14 – GitOps for AI Workloads and Agentic Engineering Platforms
+
+> **Important note**
+>
+> To follow this demo, you’ll need to have worked through the earlier
+> chapters and be familiar with GitOps, how to work with Argo CD, and how
+> observability, security, and policies work in a GitOps setup.
+>
+> It also helps to understand how kubara brings these pieces together and
+> saves you the time of wiring them up yourself. Nothing depends on kubara
+> itself. As you’ll see, it renders native Kubernetes resources that work
+> with standard GitOps tooling.
+>
+> If a demo fail e.g. times out or encounters an errors, just restart the step again. The scripts are idempotent and will bring the environment back to a consistent state.
+
+Runnable examples for the chapter. They all run **locally on kind with the latest kubara (v0.19.0)**, CPU only. You don't need a GPU, a cloud account, or a GitHub account.
+
+Every example follows the chapter's main rule: **Git holds the intent of every layer, the GitOps engine delivers it, and the runtime keeps the state.** The scripts never `kubectl apply` platform or team state. They edit files in a local platform repository, run `kubara generate`, commit, and push. Argo CD does the rest.
+
+Recommandation:
+
+- Keep a terminal open for `cloud-provider-kind` if you are on macOS.
+- Keep Git GUI and Argo CD GUI openwhile you work [0].
+- Changes will be pushed automatically by the scripts.
+- Inspect the commit history to understand the changes applied to the platform.
+- Use `./teardown.sh` to clean up the environment when done.
+
+[0] Argo CD and Gitea UI:
+
+![Argo CD and Gitea UI](./images/argocd-gitea-ui.png)
+
+
+## How the examples map to the chapter
+
+The chapter describes a platform in four layers. Two contracts connect them, and GitOps delivers all of them. Every example covers one area. Each builds on the ones before it.
+
+```mermaid
+flowchart TB
+    accTitle: How the examples map to the chapter's layers
+    accDescr: Examples 00 and 01 form the GitOps foundation; 02 to 04 cover layer 1 inference; 05 covers layer 2 agent runtime; 06 covers layer 3 software factory; 07 combines them. Layer 0 metal as code is not local.
+    subgraph G["GitOps foundation"]
+        E00["00 local hub<br/>kubara, kind, Argo CD, Gitea"]
+        E01["01 engine contract<br/>catalog services, team onboarding,<br/>patch and rollback as commits"]
+    end
+    subgraph L0["Layer 0: metal"]
+        X0["not local: kMetal, vMetal, NVKE<br/>the hub plays an onboarded spoke"]
+    end
+    subgraph L1["Layer 1: inference"]
+        E02["02 GPUs as a shared resource<br/>sharing modes, Kueue quotas"]
+        E03["03 models as artifacts<br/>digest pinning, eval gate, promotion"]
+        E04["04 model gateway<br/>one listener per data class"]
+    end
+    subgraph L2["Layer 2: agents"]
+        E05["05 kagent 1.0 on Agent Substrate<br/>actors in gVisor, inferred egress"]
+    end
+    subgraph L3["Layer 3: factory"]
+        E06["06 AgentClaim platform API<br/>guardrails, factory commits claims"]
+    end
+    E07["07 end to end<br/>one request, two data classes"]
+
+    E00 --> E01
+    E01 --> E02 --> E03 --> E04
+    E04 -- "contract: model gateway" --> E05
+    E05 -- "contract: agent definitions" --> E06
+    E06 --> E07
+    X0 -. "registers a spoke" .-> E01
+```
+
+Every example follows the same loop. Only the files and the people differ:
+
+```mermaid
+flowchart LR
+    accTitle: The shared loop of every example
+    accDescr: Scripts edit files, kubara generate renders values, git commit and push to Gitea, Argo CD ApplicationSets apply the cluster state; runtime state stays out of Git.
+    W["script edits files<br/>.work/platform"] --> K["kubara generate<br/>renders values"]
+    K --> C["git commit + push<br/>to Gitea"]
+    C --> A["Argo CD<br/>ApplicationSets"]
+    A --> CL["cluster state"]
+    CL -. "runtime state stays here,<br/>never in Git" .-> CL
+```
+
+## The examples
+
+| Folder | Chapter section | What you see |
+|---|---|---|
+| [`00-local-hub`](00-local-hub) | Technical requirements | kubara hub on kind, Argo CD, and a local Git server (Gitea) as the source of truth |
+| [`01-engine-contract`](01-engine-contract) | GitOps as the engine contract | A platform capability, a team workload, a security patch, and a rollback, each as one commit. Introduces **team onboarding** (`teams/<team>/team.yaml`) |
+| [`02-gpu-sharing-and-quotas`](02-gpu-sharing-and-quotas) | GPUs as a shared platform resource | Simulated GPUs, exclusive vs. time-slicing, and Kueue quotas with borrowing in a cohort |
+| [`03-inference-as-a-service`](03-inference-as-a-service) | Inference as a service | A model endpoint in dev/staging/prod, models pinned by digest, an evaluation gate, promotion by pull request, and rollback by revert |
+| [`04-model-gateway-data-classes`](04-model-gateway-data-classes) | The model gateway | agentgateway with one listener per data class, a network guardrail generated by Kyverno, and an optional external provider (OpenAI, Anthropic, Gemini, OpenRouter, any OpenAI-compatible API) with the key in OpenBao |
+| [`05-agent-runtime-kagent`](05-agent-runtime-kagent) | Agent runtimes | Agent Substrate and kagent 1.0 through Git, platform models per data class, agents as gVisor-sandboxed actors, two guardrails, and the AI SRE agent investigating an alert over A2A |
+| [`06-software-factory`](06-software-factory) | Software factories and golden paths | The AgentClaim platform API (kro), guardrails as code, and a factory that commits claims after a CI-style dry run |
+| [`07-end-to-end-two-data-classes`](07-end-to-end-two-data-classes) | Putting it together | One request, two data classes, two runtime paths, and where each decision was made |
+
+Run them in order. Each one builds on the previous ones.
+
+> **Deploy everything at once, or step by step?**
+>
+> `./run-all.sh` in this folder deploys all examples in one go (about 2 hours). It works, and coding agents and CI use it, but it isn't the recommended way to learn from this chapter. Go through the examples one by one instead: `00` → `01` → `02` → … Read each README, run its steps, and then play with the environment before you move on. Change a value in `config.yaml`, revert a commit, or break a policy on purpose, and watch what happens in Git and in Argo CD.
+
+## Prerequisites
+
+- Docker Desktop (or another Docker engine) with **at least 12 GB of memory** assigned. 16 GB is comfortable. With all examples running, the hub node uses about 9–10 GB, so stop other kind clusters on the same Docker engine first.
+- `kind`, `kubectl`, `helm`, `git`, `curl`, [`yq`](https://github.com/mikefarah/yq) (v4), and [`kubara`](https://github.com/kubara-io/kubara) v0.19.0+
+- `cloud-provider-kind` (`brew install cloud-provider-kind`). On macOS it runs with `sudo` in a second terminal.
+
+```bash
+# Run from: any directory
+brew install kind kubectl helm yq cloud-provider-kind kubara-io/tap/kubara
+```
+
+The scripts are plain Bash and work with the Bash 3.2 that ships with macOS.
+
+## Run it with a coding agent
+
+The folder is prepared for coding agents (Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, and others):
+
+| File | For |
+|---|---|
+| [`AGENTS.md`](AGENTS.md) | The shared guide: run order, steps that need a human, rules, troubleshooting |
+| `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/`, `.github/copilot-instructions.md` | Short pointers to `AGENTS.md` for agents that read their own file |
+| [`doctor.sh`](doctor.sh) `--json` | Preflight checks with machine-readable output |
+| [`status.sh`](status.sh) `--json` | Which examples are applied, and the next step |
+| [`llms.txt`](llms.txt) | An index of this folder for LLMs and crawlers |
+| `.work/platform/AGENTS.md` | kubara's own guide for the generated platform repository (`kubara agents`) |
+
+A prompt that works:
+
+> Read AGENTS.md. Run ./doctor.sh and tell me what's missing. Then run the examples in order. Run long steps in the background, check ./status.sh after each example, and stop and ask me when a step needs sudo or an API key.
+
+Two steps always stay with you: starting `sudo cloud-provider-kind`, and providing an API key if you want an external model provider (OpenAI, Anthropic, Gemini, OpenRouter, ...).
+
+## Quick start
+
+```bash
+# Run from: chapter14/ (the folder of this README)
+sudo cloud-provider-kind                     # terminal 1, keep it running
+cd 00-local-hub && ./setup.sh                # terminal 2, about 15-20 minutes on the first run
+export KUBECONFIG=$PWD/../.work/platform/.local/kind.kubeconfig
+
+cd ../01-engine-contract && ./1-new-platform-capability.sh && ./2-new-team-workload.sh
+# ... see each folder's README
+```
+
+Look at the commits in Gitea (<http://localhost:3000/kubara/platform>, user `kubara` / `kubara-local-123`) and at the applications in Argo CD while the scripts run. That's where the chapter's ideas become visible.
+
+## Only look at the manifests (dry run)
+
+If you want to read what the examples deploy before you run them, or you don't have a machine for the full setup, use `--dry-run`. You don't need a cluster, Docker, Gitea, or `cloud-provider-kind`. You need `kubara`, `helm`, `yq`, `git`, `kubectl` (for `kubectl kustomize`), and internet access to download the Helm charts.
+
+```bash
+# Run from: chapter14/
+./run-all.sh --dry-run            # manifests of all examples, 00 to 07 (a few minutes)
+./run-all.sh --dry-run 03         # one example
+./run-all.sh --dry-run 00,01      # a list
+./run-all.sh --dry-run 00-05      # a range (lists and ranges combine: 02,04-06)
+
+01-engine-contract/2-new-team-workload.sh --dry-run   # a single step works too
+```
+
+A dry run makes the same changes and commits as a real run, but in a separate repository (`.work/dry-run/platform`). It never pushes and never touches a cluster, so it's safe next to a running hub. After every commit it renders what Argo CD would apply because of that commit (`helm template` with the same value files as the ApplicationSet, `kubectl kustomize` for team folders):
+
+```
+.work/manifests/
+└── 01-engine-contract/
+    └── 1-new-platform-capability/
+        └── 01-platform-add-team-onboarding-and-hello-service-from-the-ch14/
+            ├── README.txt       # the commit and the rendered Argo CD applications
+            ├── commit.diff      # what the commit changed in Git
+            ├── apps/            # ch14-hub-hello-service.yaml, team-payments.yaml, ...
+            └── crds/            # CustomResourceDefinitions, kept apart because they are long
+```
+
+Good to know:
+
+- The examples build on each other. `run-all.sh --dry-run 05` therefore replays 00 to 04 too, but only writes the manifests of 05. A single step script with `--dry-run` continues the dry-run repository as it is.
+- Steps that only talk to the running cluster (`3-test-routing.sh`, `4-alert-to-agent.sh`, `ask*.sh`, `compare.sh`) are skipped. Checks that need the cluster are replaced: the promotion gate in 03 isn't checked, and the factory in 06 checks the guardrail rules locally instead of with a server-side dry run.
+- `kubara bootstrap` needs a cluster and is skipped. Values that the bootstrap writes are missing from the rendered manifests.
+- `git -C .work/dry-run/platform log --stat` shows the commits of the dry run.
+
+## Layout of the platform repository after all examples
+
+```
+.work/platform/
+├── config.yaml                      # clusters, catalogs, and which services are enabled
+├── catalogs/                        # the kubara catalogs from 01, 02, 04, 05, 06
+├── platform-components/helm/        # charts, generated by kubara from the catalogs
+├── platform-configs/ch14-hub/helm/  # values per cluster (generated + values-*.yaml)
+├── models/contract-llm/base/        # the model endpoint (03)
+└── teams/
+    ├── payments/   team.yaml (internal)      hello app, broken checkout (01, 05)
+    ├── legal/      team.yaml (confidential)  GPU queue, llm client, contract agents (02, 04, 05, 07)
+    ├── research/   team.yaml (internal)      GPU queue and batch jobs (02)
+    ├── ml-dev/ ml-staging/ ml-prod/          model stages (03)
+    ├── docs/       team.yaml (public)        llm client, docs agent (04, 07)
+    ├── sre/        team.yaml (internal)      AI SRE agent, alert bridge, factory agents (05, 06)
+    └── marketing/  team.yaml (public)        campaign writer agent on llm-public (05)
+```
+
+## What the examples leave out, and why
+
+| Chapter topic | Why it is not in the examples (yet) | What the examples do instead |
+|---|---|---|
+| Layer 0: kMetal, vMetal, NVKE | Needs bare-metal servers and a management cluster | The hub plays a spoke that has already been registered |
+| Real GPUs, MIG, the GPU Operator | No NVIDIA GPU in a laptop | `gpu-simulator` advertises `nvidia.com/gpu`; the GPU Operator entry is rendered |
+| Modelplane, multi-cluster inference | Needs several GPU clusters | One endpoint per stage on the hub |
+| KServe / vLLM / llm-d | vLLM needs a GPU for useful speed | Ollama on CPU behind the same gateway |
+
+## Clean up
+
+```bash
+# Run from: chapter14/
+00-local-hub/teardown.sh     # deletes the kind cluster, Gitea, and .work/
+```

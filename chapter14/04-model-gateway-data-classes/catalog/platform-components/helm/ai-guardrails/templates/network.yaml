@@ -1,0 +1,73 @@
+# Layer 3 of the data-class enforcement: the network. Kyverno generates a NetworkPolicy in
+# every namespace labeled data-class=confidential. Egress is allowed to DNS, to the
+# llm-confidential listener, to the gateway's a2a-confidential listener (agents of the same
+# data class, example 05), and to
+# Agent Substrate: the team's worker pods send every actor request through Substrate's
+# egress gateway, which enforces the actor's own EgressPolicy.
+# A wrong manifest that slips through review still cannot send a prompt anywhere else.
+#
+# Kyverno 1.20 removed the legacy kyverno.io/v1 ClusterPolicy; this is the CEL-based
+# GeneratingPolicy from policies.kyverno.io.
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: confidential-egress-only-to-gateway
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    policies.kyverno.io/title: Confidential namespaces may only reach the confidential model listener
+spec:
+  evaluation:
+    generateExisting:
+      enabled: true
+    synchronize:
+      enabled: true
+    admission:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: confidential-only
+      expression: "object.metadata.?labels[?'data-class'].orValue('') == 'confidential'"
+  variables:
+    - name: targetNs
+      expression: "object.metadata.name"
+    - name: downstream
+      expression: >-
+        [
+          {
+            "kind": dyn("NetworkPolicy"),
+            "apiVersion": dyn("networking.k8s.io/v1"),
+            "metadata": dyn({
+              "name": dyn("confidential-egress"),
+              "labels": dyn({"created-by": dyn("kyverno"), "data-class": dyn("confidential")})
+            }),
+            "spec": dyn({
+              "podSelector": dyn({}),
+              "policyTypes": dyn(["Egress"]),
+              "egress": dyn([
+                {
+                  "to": dyn([{"namespaceSelector": dyn({"matchLabels": dyn({"kubernetes.io/metadata.name": dyn("kube-system")})})}]),
+                  "ports": dyn([{"protocol": dyn("UDP"), "port": dyn(53)}, {"protocol": dyn("TCP"), "port": dyn(53)}])
+                },
+                {
+                  "to": dyn([{"namespaceSelector": dyn({"matchLabels": dyn({"kubernetes.io/metadata.name": dyn("{{ .Values.gatewayNamespace }}")})})}]),
+                  "ports": dyn([{"protocol": dyn("TCP"), "port": dyn({{ .Values.listeners.confidential }})}])
+                },
+                {
+                  "to": dyn([{"namespaceSelector": dyn({"matchLabels": dyn({"kubernetes.io/metadata.name": dyn("{{ .Values.gatewayNamespace }}")})})}]),
+                  "ports": dyn([{"protocol": dyn("TCP"), "port": dyn({{ .Values.a2aListeners.confidential }})}])
+                },
+                {
+                  "to": dyn([{"namespaceSelector": dyn({"matchLabels": dyn({"kubernetes.io/metadata.name": dyn("{{ .Values.substrateNamespace }}")})})}])
+                }
+              ])
+            })
+          }
+        ]
+  generate:
+    - expression: generator.Apply(variables.targetNs, variables.downstream)

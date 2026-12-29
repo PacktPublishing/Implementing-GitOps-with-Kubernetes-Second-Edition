@@ -1,0 +1,27 @@
+---
+# kagent 1.0: the agent control plane on Agent Substrate, its PostgreSQL, and the
+# platform's ModelConfigs - one per data class, each pointing at its gateway listener.
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: kagent
+  annotations:
+    kubara.io/category: ai
+spec:
+  chartPath: kagent
+  status: disabled
+  clusterTypes: [hub, spoke]
+  configSchema:
+    type: object
+    properties:
+      model:
+        type: string
+        default: qwen2.5:1.5b
+        description: Model name the platform ModelConfigs send to the gateway.
+      publicModel:
+        type: string
+        description: Model of llm-public, if the public listener routes to an external provider. Default - "model".
+      uiIngress:
+        type: boolean
+        default: true
+        description: Expose the kagent UI at kagent.<cluster dnsName> through the platform ingress.

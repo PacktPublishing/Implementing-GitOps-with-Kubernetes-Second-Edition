@@ -1,0 +1,13 @@
+---
+# A tiny platform service (podinfo). It stands in for any platform tool
+# whose version a security patch bumps, such as vLLM or the GPU Operator.
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: hello-service
+  annotations:
+    kubara.io/category: demo
+spec:
+  chartPath: hello-service
+  status: disabled
+  clusterTypes: [hub, spoke]

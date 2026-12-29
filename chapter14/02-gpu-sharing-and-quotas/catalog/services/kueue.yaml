@@ -1,0 +1,11 @@
+---
+apiVersion: kubara.io/v1alpha1
+kind: ServiceDefinition
+metadata:
+  name: kueue
+  annotations:
+    kubara.io/category: scheduling
+spec:
+  chartPath: kueue
+  status: disabled
+  clusterTypes: [hub, spoke]

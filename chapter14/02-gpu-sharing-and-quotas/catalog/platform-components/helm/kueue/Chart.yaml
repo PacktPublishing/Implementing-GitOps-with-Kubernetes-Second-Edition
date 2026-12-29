@@ -1,0 +1,13 @@
+---
+apiVersion: v2
+name: kueue
+description: Umbrella chart for Kueue plus the platform team's GPU quotas
+type: application
+version: 0.1.0
+dependencies:
+  - name: template-library
+    repository: file://../template-library
+    version: 0.5.0
+  - name: kueue
+    repository: oci://registry.k8s.io/kueue/charts
+    version: 0.21.1

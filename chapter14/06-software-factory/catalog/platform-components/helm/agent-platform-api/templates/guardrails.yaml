@@ -1,0 +1,57 @@
+{{- if .Values.guardrails }}
+# Guardrails as code. The same policy runs at admission and, through a server-side dry run,
+# in the factory's CI step before anything is committed.
+# (CEL-based ValidatingPolicy; Kyverno 1.20 no longer accepts kyverno.io/v1 ClusterPolicy.)
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: agentclaim-guardrails
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: false
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [kro.run]
+        apiVersions: [v1alpha1]
+        operations: [CREATE, UPDATE]
+        resources: [agentclaims]
+  variables:
+    - name: dataClass
+      expression: "object.spec.?dataClass.orValue('')"
+    - name: nsClass
+      expression: "namespaceObject.metadata.?labels[?'data-class'].orValue('none')"
+    - name: claimsInNamespace
+      expression: "size(resource.List('kro.run/v1alpha1', 'agentclaims', object.metadata.namespace).items)"
+  validations:
+    # Owner and data class present
+    - expression: "object.spec.?team.orValue('') != '' && variables.dataClass in ['confidential', 'internal', 'public']"
+      message: "AgentClaims need spec.team and a spec.dataClass of confidential, internal, or public."
+    # Confidential stays on premises
+    - expression: "!(variables.dataClass == 'confidential' && object.spec.?modelTier.orValue('onprem') != 'onprem')"
+      message: "A confidential AgentClaim must use modelTier: onprem."
+    # The claim cannot be more permissive than its namespace
+    - expression: "variables.dataClass == variables.nsClass"
+      messageExpression: "'spec.dataClass (' + variables.dataClass + ') must match the namespace data class (' + variables.nsClass + ').'"
+    # Maximum number of agents per team
+    - expression: "request.operation != 'CREATE' || variables.claimsInNamespace < {{ .Values.maxAgentsPerTeam }}"
+      message: "Team quota reached: at most {{ .Values.maxAgentsPerTeam }} agents per team."
+---
+# Kyverno needs to read AgentClaims for the per-team count.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kyverno:agent-platform-api
+  labels:
+    rbac.kyverno.io/aggregate-to-admission-controller: "true"
+    rbac.kyverno.io/aggregate-to-background-controller: "true"
+    rbac.kyverno.io/aggregate-to-reports-controller: "true"
+rules:
+  - apiGroups: ["kro.run"]
+    resources: ["agentclaims"]
+    verbs: ["get", "list", "watch"]
+{{- end }}
