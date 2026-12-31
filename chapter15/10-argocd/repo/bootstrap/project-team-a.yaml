@@ -1,0 +1,27 @@
+# AppProject: the Argo CD permission boundary for one team. Roles, sources,
+# destinations and sync windows live here, independent of cluster RBAC.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: team-a
+  namespace: argocd
+spec:
+  description: Team A, podinfo on dev and prod
+  sourceRepos:
+    - http://gitea:3000/gitops/argocd-demo.git
+  destinations:
+    - { server: "*", namespace: podinfo-argocd }
+    - { server: "*", namespace: podinfo-hydrated }
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+  # Demo 3 switches this window on through Git.
+  syncWindows: []
+  roles:
+    - name: developer
+      description: Can see and sync the team's applications, cannot delete them
+      policies:
+        - p, proj:team-a:developer, applications, get, team-a/*, allow
+        - p, proj:team-a:developer, applications, sync, team-a/*, allow
+        - p, proj:team-a:developer, logs, get, team-a/*, allow
+      groups:
+        - team-a-developers

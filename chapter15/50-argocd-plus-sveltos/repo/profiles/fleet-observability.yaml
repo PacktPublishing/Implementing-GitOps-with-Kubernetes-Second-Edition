@@ -1,0 +1,22 @@
+# One object in Git and in Argo CD's cache; a full add-on on every cluster.
+apiVersion: config.projectsveltos.io/v1beta1
+kind: ClusterProfile
+metadata:
+  name: fleet-observability
+spec:
+  clusterSelector:
+    matchExpressions:
+      - { key: env, operator: In, values: [dev, prod] }
+  syncMode: Continuous
+  helmCharts:
+    - repositoryURL: oci://ghcr.io/prometheus-community/charts
+      repositoryName: prometheus-community
+      chartName: kube-state-metrics
+      chartVersion: 9.2.0
+      releaseName: kube-state-metrics
+      releaseNamespace: observability
+      helmChartAction: Install
+      values: |
+        replicas: 1
+        customLabels:
+          fleet.example.io/cluster: "{{ .Cluster.metadata.name }}"

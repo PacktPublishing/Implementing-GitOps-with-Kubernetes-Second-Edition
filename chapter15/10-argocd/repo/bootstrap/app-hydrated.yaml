@@ -1,0 +1,28 @@
+# The source hydrator renders the Helm chart (DRY) and commits the plain
+# manifests (WET) to the branch environments/dev. Argo CD syncs from that
+# branch, so reviewers see exactly what the cluster gets.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: podinfo-hydrated-dev
+  namespace: argocd
+spec:
+  project: team-a
+  sourceHydrator:
+    drySource:
+      repoURL: http://gitea:3000/gitops/argocd-demo.git
+      targetRevision: main
+      path: charts/podinfo
+      helm:
+        releaseName: podinfo
+        valueFiles:
+          - ../../environments/dev-values.yaml
+    syncSource:
+      targetBranch: environments/dev
+      path: hydrated/podinfo-dev
+  destination:
+    name: dev
+    namespace: podinfo-hydrated
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]

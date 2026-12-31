@@ -1,0 +1,43 @@
+# One ApplicationSet generates one Application per registered cluster.
+# RollingSync (progressive sync) updates dev first and continues with prod
+# only after every dev application is Healthy.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: podinfo
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            chapter15/managed-by: argocd
+  strategy:
+    type: RollingSync
+    rollingSync:
+      steps:
+        - matchExpressions:
+            - { key: env, operator: In, values: [dev] }
+        - matchExpressions:
+            - { key: env, operator: In, values: [prod] }
+          maxUpdate: 100%
+  template:
+    metadata:
+      name: "podinfo-{{ .name }}"
+      labels:
+        env: "{{ index .metadata.labels \"env\" }}"
+    spec:
+      project: team-a
+      source:
+        repoURL: http://gitea:3000/gitops/argocd-demo.git
+        targetRevision: main
+        path: "apps/podinfo/overlays/{{ index .metadata.labels \"env\" }}"
+      destination:
+        server: "{{ .server }}"
+        namespace: podinfo-argocd
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true

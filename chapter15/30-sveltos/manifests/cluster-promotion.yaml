@@ -1,0 +1,33 @@
+# Fleet promotion as an object. One configuration (profileSpec), two stages.
+# dev gets it first; prod only after dev is fully deployed AND an operator
+# approves (manual trigger). Free for up to two ClusterPromotion objects.
+apiVersion: config.projectsveltos.io/v1beta1
+kind: ClusterPromotion
+metadata:
+  name: podinfo-release
+spec:
+  profileSpec:
+    syncMode: Continuous
+    helmCharts:
+      - repositoryURL: oci://ghcr.io/stefanprodan/charts
+        repositoryName: podinfo
+        chartName: podinfo
+        chartVersion: 6.9.3          # demo-3 bumps this to 6.9.4
+        releaseName: podinfo
+        releaseNamespace: podinfo-promoted
+        helmChartAction: Install
+        values: |
+          ui:
+            message: "promoted by a Sveltos ClusterPromotion"
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+  stages:
+    - name: dev
+      clusterSelector:
+        matchLabels: { env: dev }
+      trigger:
+        manual:
+          approved: false        # set to true to promote from dev to prod
+    - name: prod
+      clusterSelector:
+        matchLabels: { env: prod }

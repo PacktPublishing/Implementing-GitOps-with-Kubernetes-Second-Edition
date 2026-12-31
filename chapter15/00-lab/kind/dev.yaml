@@ -1,0 +1,8 @@
+# Spoke "dev": target for Argo CD, Kargo and Sveltos, runs its own Flux.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: dev
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30090, hostPort: 9080 }   # Flux Web UI of dev

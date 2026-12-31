@@ -1,0 +1,12 @@
+# The allowed promotion path. A release can reach production only from development.
+apiVersion: openchoreo.dev/v1alpha1
+kind: DeploymentPipeline
+metadata:
+  name: standard
+  namespace: default
+spec:
+  promotionPaths:
+    - sourceEnvironmentRef:
+        name: development
+      targetEnvironmentRefs:
+        - name: production

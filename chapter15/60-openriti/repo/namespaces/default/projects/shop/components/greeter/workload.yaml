@@ -1,0 +1,22 @@
+# What runs: image, port, and who may call it. No Deployment, Service or HTTPRoute here.
+apiVersion: openchoreo.dev/v1alpha1
+kind: Workload
+metadata:
+  name: greeter-workload
+  namespace: default
+spec:
+  owner:
+    componentName: greeter
+    projectName: shop
+  container:
+    image: ghcr.io/openchoreo/samples/greeter-service:latest
+    command: [./go-greeter]
+    args: [--port, "9090"]
+    env:
+      - key: GREETING_VERSION
+        value: "v1"
+  endpoints:
+    http:
+      type: HTTP
+      port: 9090
+      visibility: [external]

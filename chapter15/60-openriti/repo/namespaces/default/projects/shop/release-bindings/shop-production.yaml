@@ -1,0 +1,10 @@
+# Gives the project a namespace (a "cell") in production.
+apiVersion: openchoreo.dev/v1alpha1
+kind: ProjectReleaseBinding
+metadata:
+  name: shop-production
+  namespace: default
+spec:
+  owner:
+    projectName: shop
+  environment: production

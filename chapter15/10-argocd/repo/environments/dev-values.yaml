@@ -1,0 +1,11 @@
+# Values for the hydrated Helm application (demo 4). Change them, commit,
+# and watch the source hydrator write the rendered manifests to the
+# environments/dev branch.
+replicaCount: 1
+ui:
+  message: "dev: rendered by the Argo CD source hydrator"
+  color: "#6a00ff"
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi

@@ -1,0 +1,9 @@
+# Shared values for every environment (merged into the chart's values.yaml)
+replicaCount: 1
+ui:
+  message: "delivered by Flux"
+  color: "#5468ff"
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi

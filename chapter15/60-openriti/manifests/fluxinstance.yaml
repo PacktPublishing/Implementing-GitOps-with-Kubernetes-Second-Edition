@@ -1,0 +1,16 @@
+# Flux without its own sync: the GitRepository and Kustomizations come from
+# repo/flux, as in openriti-platform/sample-gitops.
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+spec:
+  distribution:
+    version: "2.10.x"
+    registry: ghcr.io/fluxcd
+  components:
+    - source-controller
+    - kustomize-controller
+  cluster:
+    type: kubernetes

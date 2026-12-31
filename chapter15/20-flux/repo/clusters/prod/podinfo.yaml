@@ -1,0 +1,43 @@
+# Desired state of prod, shipped as an OCI artifact (Gitless GitOps).
+# The chart comes from the local registry (the mirror inside the "air gap"),
+# not from the internet, and the cluster has no Git credential at all.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: podinfo-flux
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: podinfo-chart
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: oci://kind-registry:5000/charts/podinfo
+  insecure: true                 # lab registry without TLS
+  ref:
+    semver: "6.9.x"
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: podinfo
+  namespace: flux-system
+spec:
+  interval: 5m
+  releaseName: podinfo
+  targetNamespace: podinfo-flux
+  storageNamespace: podinfo-flux
+  chartRef:
+    kind: OCIRepository
+    name: podinfo-chart
+  values:
+    replicaCount: 2
+    ui:
+      message: "prod: Gitless, desired state pulled from the registry, release 1"
+      color: "#d79b00"
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }

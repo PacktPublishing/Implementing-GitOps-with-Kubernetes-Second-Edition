@@ -1,0 +1,10 @@
+# Management cluster: Argo CD, Kargo and Sveltos run here.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: hub
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30080, hostPort: 8080 }   # Argo CD UI
+      - { containerPort: 30081, hostPort: 8081 }   # Kargo UI
+      - { containerPort: 30082, hostPort: 8082 }   # Sveltos dashboard

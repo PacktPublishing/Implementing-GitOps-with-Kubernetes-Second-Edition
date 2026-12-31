@@ -1,0 +1,12 @@
+# Flux Operator Helm values for the lab.
+# The Web UI runs on port 9080. Anonymous users act as "flux-demo" in group
+# "flux-demo-admins", which is bound to the predefined role flux-web-admin
+# (read everything, reconcile/suspend/resume Flux objects). In production use SSO.
+web:
+  enabled: true
+  config:
+    authentication:
+      type: Anonymous
+      anonymous:
+        username: flux-demo
+        groups: [flux-demo-admins]

@@ -1,0 +1,33 @@
+# FluxInstance for kind-prod: Gitless GitOps. The cluster syncs from an OCI
+# artifact in the registry. There is no Git URL and no Git credential here.
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+spec:
+  distribution:
+    version: "2.10.x"
+    registry: "ghcr.io/fluxcd"
+  components:
+    - source-controller
+    - kustomize-controller
+    - helm-controller
+    - notification-controller
+  cluster:
+    type: kubernetes
+    networkPolicy: true
+  sync:
+    kind: OCIRepository
+    url: "oci://kind-registry:5000/flux-demo/prod"
+    ref: "latest"
+    path: "./"
+    interval: 30s
+  kustomize:
+    patches:
+      # the lab registry has no TLS
+      - target: { kind: OCIRepository, name: flux-system }
+        patch: |
+          - op: add
+            path: /spec/insecure
+            value: true

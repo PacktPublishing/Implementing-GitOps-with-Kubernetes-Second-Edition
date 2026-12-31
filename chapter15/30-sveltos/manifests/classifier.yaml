@@ -1,0 +1,49 @@
+# Classification. The Classifier labels clusters by what runs in them, here:
+# clusters where Flux is installed get flux=present. A profile can then
+# select on that label. This is the case from the chapter where the
+# sveltos-agent must run: without it the label is never set and the profile
+# finds no cluster.
+apiVersion: lib.projectsveltos.io/v1beta1
+kind: Classifier
+metadata:
+  name: has-flux
+spec:
+  classifierLabels:
+    - key: flux
+      value: present
+  deployedResourceConstraint:
+    resourceSelectors:
+      - group: apiextensions.k8s.io
+        version: v1
+        kind: CustomResourceDefinition
+        name: kustomizations.kustomize.toolkit.fluxcd.io
+---
+# Every cluster with Flux gets a read-only role for the Flux objects.
+apiVersion: config.projectsveltos.io/v1beta1
+kind: ClusterProfile
+metadata:
+  name: flux-readers
+spec:
+  clusterSelector:
+    matchLabels:
+      flux: present
+  policyRefs:
+    - kind: ConfigMap
+      name: flux-readers
+      namespace: projectsveltos
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flux-readers
+  namespace: projectsveltos
+data:
+  role.yaml: |
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: ClusterRole
+    metadata:
+      name: flux-readers
+    rules:
+      - apiGroups: ["source.toolkit.fluxcd.io", "kustomize.toolkit.fluxcd.io", "helm.toolkit.fluxcd.io"]
+        resources: ["*"]
+        verbs: ["get", "list", "watch"]

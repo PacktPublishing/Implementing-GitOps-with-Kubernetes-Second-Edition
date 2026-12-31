@@ -1,0 +1,14 @@
+# Flux is OpenRiti's default GitOps module. It applies this repository to the
+# control plane; the control plane then delivers to the data planes.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: openriti-platform
+  namespace: flux-system
+spec:
+  interval: 30s
+  url: http://gitea:3000/gitops/openriti-platform.git
+  ref:
+    branch: main
+  secretRef:
+    name: gitea

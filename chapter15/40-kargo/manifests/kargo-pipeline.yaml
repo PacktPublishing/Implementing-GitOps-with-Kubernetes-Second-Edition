@@ -1,0 +1,155 @@
+# The Kargo pipeline: a Warehouse discovers new podinfo images, Freight moves
+# through the stages dev and prod.
+#   dev:  promoted automatically. Kargo renders the Helm chart with the dev
+#         values, commits the YAML to stage/dev and tells Argo CD to sync it.
+#   prod: three gates. Only Freight that dev has, after it ran there for one
+#         minute (soak time), promoted by a person. Kargo renders the YAML into
+#         a promotion branch and opens a pull request against stage/prod. The
+#         promotion waits until the pull request is merged (approval) or closed
+#         (rejection). Argo CD then syncs the merge commit.
+# Kargo never applies anything to a cluster itself: Argo CD does.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: kargo-demo
+---
+# The Git credential (Secret kargo-demo-repo) is created by setup.sh with a Gitea
+# API token: git-open-pr and git-wait-for-pr call the Gitea API, which does not
+# accept the password. The same token works for git clone and push.
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  name: kargo-demo          # must match the Project
+  namespace: kargo-demo
+spec:
+  promotionPolicies:
+    - stageSelector: { name: dev }
+      autoPromotionEnabled: true      # new Freight goes to dev without a click
+    # prod has no policy: every promotion to prod is started by a person
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: podinfo
+  namespace: kargo-demo
+spec:
+  subscriptions:
+    - image:
+        repoURL: ghcr.io/stefanprodan/podinfo
+        constraint: ">=6.9.0 <=6.9.3"
+        discoveryLimit: 5
+---
+# Shared by both stages: render the chart for one stage into ./out and commit.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: render
+  namespace: kargo-demo
+spec:
+  vars:
+    - name: gitopsRepo
+      value: http://gitea:3000/gitops/kargo-demo.git
+    - name: imageRepo
+      value: ghcr.io/stefanprodan/podinfo
+  steps:
+    - uses: git-clone
+      config:
+        repoURL: ${{ vars.gitopsRepo }}
+        checkout:
+          - branch: main
+            path: ./src
+          - branch: stage/${{ ctx.stage }}
+            create: true
+            path: ./out
+    - uses: git-clear
+      config:
+        path: ./out
+    - uses: yaml-update                # the Freight's image tag, in the clone only
+      config:
+        path: ./src/stages/${{ ctx.stage }}/values.yaml
+        updates:
+          - key: image.tag
+            value: ${{ imageFrom(vars.imageRepo).Tag }}
+    - uses: helm-template              # chart + stage values -> plain YAML
+      config:
+        path: ./src/charts/podinfo
+        valuesFiles:
+          - ./src/stages/${{ ctx.stage }}/values.yaml
+        releaseName: podinfo
+        namespace: podinfo-kargo
+        kubeVersion: "1.37.0"         # helm-template assumes 1.20 otherwise; the chart needs >=1.23
+        outPath: ./out/manifests.yaml
+    - uses: git-commit
+      config:
+        path: ./out
+        message: "podinfo ${{ imageFrom(vars.imageRepo).Tag }} rendered for ${{ ctx.stage }}"
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: dev
+  namespace: kargo-demo
+spec:
+  requestedFreight:
+    - origin: { kind: Warehouse, name: podinfo }
+      sources: { direct: true }
+  promotionTemplate:
+    spec:
+      steps:
+        - task: { name: render }
+        - uses: git-push
+          as: push
+          config:
+            path: ./out                # straight to stage/dev
+        - uses: argocd-update
+          config:
+            apps:
+              - name: kargo-podinfo-dev
+                sources:
+                  - repoURL: http://gitea:3000/gitops/kargo-demo.git
+                    desiredRevision: ${{ outputs.push.commit }}
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: prod
+  namespace: kargo-demo
+spec:
+  requestedFreight:
+    - origin: { kind: Warehouse, name: podinfo }
+      sources:
+        stages: [dev]                  # gate 1: only Freight that dev has
+        requiredSoakTime: 1m           # gate 2: ... and only after it ran in dev for 1 minute
+  promotionTemplate:
+    spec:
+      steps:
+        - task: { name: render }
+        - uses: git-push
+          as: push
+          config:
+            path: ./out
+            generateTargetBranch: true # kargo/promotion/<id>, not stage/prod
+        - uses: git-open-pr            # gate 3: a person reviews the rendered YAML
+          as: open-pr
+          config:
+            repoURL: http://gitea:3000/gitops/kargo-demo.git
+            provider: gitea
+            sourceBranch: ${{ outputs.push.branch }}
+            targetBranch: stage/prod
+            title: "Promote podinfo ${{ imageFrom('ghcr.io/stefanprodan/podinfo').Tag }} to prod"
+            description: "Rendered by Kargo. Merge to approve, close to reject."
+        - uses: git-wait-for-pr        # merged: go on; closed: the promotion fails
+          as: wait-for-pr
+          config:
+            repoURL: http://gitea:3000/gitops/kargo-demo.git
+            provider: gitea
+            prNumber: ${{ outputs['open-pr'].pr.id }}
+            pollInterval: 10s
+        - uses: argocd-update
+          config:
+            apps:
+              - name: kargo-podinfo-prod
+                sources:
+                  - repoURL: http://gitea:3000/gitops/kargo-demo.git
+                    desiredRevision: ${{ outputs['wait-for-pr'].commit }}

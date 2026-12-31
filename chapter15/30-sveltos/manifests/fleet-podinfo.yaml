@@ -1,0 +1,28 @@
+# A fleet add-on with per-cluster values and drift detection.
+# One profile, every registered cluster; the values are filled from the
+# labels of each cluster (templating). ContinuousWithDriftDetection makes
+# Sveltos revert manual changes on the managed clusters.
+apiVersion: config.projectsveltos.io/v1beta1
+kind: ClusterProfile
+metadata:
+  name: fleet-podinfo
+spec:
+  clusterSelector:
+    matchExpressions:
+      - { key: env, operator: In, values: [dev, prod] }
+  syncMode: ContinuousWithDriftDetection
+  helmCharts:
+    - repositoryURL: oci://ghcr.io/stefanprodan/charts
+      repositoryName: podinfo
+      chartName: podinfo
+      chartVersion: 6.9.4
+      releaseName: podinfo
+      releaseNamespace: podinfo-sveltos
+      helmChartAction: Install
+      values: |
+        replicaCount: {{ if eq (index .Cluster.metadata.labels "env") "prod" }}2{{ else }}1{{ end }}
+        ui:
+          message: "{{ .Cluster.metadata.name }} ({{ index .Cluster.metadata.labels "env" }}, {{ index .Cluster.metadata.labels "region" }}): delivered by Sveltos"
+          color: "#9673a6"
+        resources:
+          requests: { cpu: 10m, memory: 32Mi }

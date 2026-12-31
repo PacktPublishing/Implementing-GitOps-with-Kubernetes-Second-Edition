@@ -1,0 +1,8 @@
+# Sveltos dashboard Helm values for the lab: reachable on http://127.0.0.1:8082
+dashboard:
+  type: NodePort
+  ports:
+    - port: 80
+      protocol: TCP
+      targetPort: 5173
+      nodePort: 30082

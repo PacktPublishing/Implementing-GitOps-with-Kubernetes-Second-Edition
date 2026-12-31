@@ -1,0 +1,29 @@
+# ArtifactGenerator (source-watcher): builds a new artifact from existing ones.
+# It takes the chart from OCI and merges the shared values and the dev values
+# from Git into the chart's own values.yaml, so there is no wrapper chart and
+# no values duplicated per environment.
+apiVersion: source.extensions.fluxcd.io/v1beta1
+kind: ArtifactGenerator
+metadata:
+  name: podinfo
+  namespace: flux-system
+spec:
+  sources:
+    - alias: chart
+      kind: OCIRepository
+      name: podinfo-chart
+    - alias: repo
+      kind: GitRepository
+      name: flux-system
+  artifacts:
+    - name: podinfo-composite
+      originRevision: "@chart"
+      copy:
+        - from: "@chart/"
+          to: "@artifact/"
+        - from: "@repo/values/podinfo/values.yaml"
+          to: "@artifact/podinfo/values.yaml"
+          strategy: Merge
+        - from: "@repo/values/podinfo/values-dev.yaml"
+          to: "@artifact/podinfo/values.yaml"
+          strategy: Merge

@@ -1,0 +1,21 @@
+# Two sources for one application: the podinfo chart from an OCI registry,
+# and the values from this Git repository (the GitRepository "flux-system"
+# that the FluxInstance created for the cluster sync).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: podinfo-flux
+---
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: podinfo-chart
+  namespace: flux-system
+spec:
+  interval: 10m
+  url: oci://ghcr.io/stefanprodan/charts/podinfo
+  ref:
+    semver: "6.9.x"
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
