@@ -1,6 +1,6 @@
 # Chapter 15 examples: GitOps Tools, Patterns, Real-World Lessons and Unsolved Challenges
 
-> A local lab that runs Argo CD 3.6, Flux 2.10 with the Flux Operator, and Sveltos 1.19 side by side on three kind clusters (hub, dev, prod), so their architectures and strengths can be compared: hub-and-spoke with a UI and progressive sync, one Flux per cluster with OCI and Gitless GitOps, and a label-driven fleet manager with ClusterPromotion and events. Kargo adds fleet promotion on top of Argo CD; Argo CD managing Sveltos shows how two engines stack; read-only MCP servers show how agents fit in. CPU only. No cloud or GitHub account needed.
+> A local lab that runs Argo CD 3.6, Flux 2.10 with the Flux Operator, and Sveltos 1.19 side by side on three kind clusters (hub, dev, prod), so their architectures and strengths can be compared: hub-and-spoke with a UI and progressive sync, one Flux per cluster with OCI and Gitless GitOps, and a label-driven fleet manager with ClusterPromotion and events. Kargo adds fleet promotion on top of Argo CD; Argo CD managing Sveltos shows how two engines stack; OpenRiti shows a finished platform operated through GitOps; read-only MCP servers show how agents fit in. CPU only. No cloud or GitHub account needed.
 
 Every desired-state change in these examples is a Git commit, or an OCI artifact built from one. The engines are the only actors that apply it. Coding agents should start with AGENTS.md, which lists the run order, the rules, the endpoints, and troubleshooting.
 
@@ -20,8 +20,9 @@ Every desired-state change in these examples is a Git commit, or an OCI artifact
 - [30 Sveltos](30-sveltos/README.md): label matching, templating and drift detection, ClusterPromotion with manual approval, event-driven guardrails, classifiers, dashboard and MCP
 - [40 Kargo](40-kargo/README.md): Warehouse, Freight and stages; dev promoted automatically; Kargo renders the Helm chart to YAML in Git; prod gated by source stage, soak time and a pull request a person merges (approve) or closes (reject); Argo CD applies
 - [50 Argo CD + Sveltos](50-argocd-plus-sveltos/README.md): Argo CD installs Sveltos and its profiles from Git, Sveltos delivers add-ons to the fleet
-- [60 MCP](60-mcp/README.md): read-only MCP servers for Argo CD and Flux, what read-only mode removes, agents write through Git
-- [images](images/): one architecture overview per part (00-overview.png ... 60-overview.png), draw.io source included
+- [60 OpenRiti](60-openriti/README.md): OpenRiti 1.3 on its own kind cluster; Flux applies the Platform API and Developer API from Git; a Component becomes an immutable release; promotion to production is a commit that pins the release; the cluster agent connects outbound; the MCP server serves the same API behind the same roles
+- [70 MCP](70-mcp/README.md): read-only MCP servers for Argo CD and Flux, what read-only mode removes, agents write through Git
+- [images](images/): one architecture overview per part (00-overview.png ... 70-overview.png), draw.io source included
 - [screenshots](screenshots/README.md): the UIs and demo output at every step
 
 ## Optional

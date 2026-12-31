@@ -53,7 +53,7 @@ which is why the chapter's load test hit the same object limit with and without 
 | `register-clusters.sh` | dev and prod as declarative cluster secrets with labels `env` and `chapter15/managed-by` |
 | `repo/` | content of the Gitea repository `argocd-demo` (see `repo/README.md`) |
 
-The MCP server for Argo CD is in `../60-mcp`. Kargo on top of this Argo CD is in `../40-kargo`.
+The MCP server for Argo CD is in `../70-mcp`. Kargo on top of this Argo CD is in `../40-kargo`.
 
 ## Explained (optional)
 

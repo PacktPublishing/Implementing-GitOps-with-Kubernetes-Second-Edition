@@ -1,0 +1,8 @@
+# One cluster for OpenRiti: control plane and data plane side by side, as in the
+# project's single-cluster quick start. The UI and the workloads are reached
+# through ./forward.sh (ports 8090 and 19080).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: openriti
+nodes:
+  - role: control-plane

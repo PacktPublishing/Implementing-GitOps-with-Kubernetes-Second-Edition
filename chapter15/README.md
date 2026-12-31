@@ -3,7 +3,8 @@
 Companion lab for *Chapter 15: GitOps Tools, Patterns, Real-World Lessons and Unsolved
 Challenges*. It runs Argo CD, Flux CD and Sveltos side by side on three kind clusters, so you
 can see the architectures and the unique strengths the chapter compares, and Kargo for fleet
-promotion on top of Argo CD.
+promotion on top of Argo CD. OpenRiti runs on a fourth cluster as an example of a finished
+platform that is itself operated through GitOps.
 
 The numbered files at the top level are the listings the chapter refers to
 (`chapter15/01-argocd-bootstrap.sh` and so on). The folders hold the deeper demos.
@@ -14,7 +15,7 @@ The numbered files at the top level are the listings the chapter refers to
 | Bootstrap | `01-argocd-bootstrap.sh` | `02-flux-bootstrap.sh`, `03-fluxinstance.yaml` | `04-sveltos-register.sh`, `05-clusterprofile.yaml` |
 | UI | Argo CD UI :8080 | Flux Web UI :9080 / :9081 | dashboard :8082 |
 | Strengths shown | resource tree, RBAC/SSO model, progressive sync, sync windows, source hydrator | Flux Operator, OCI and Gitless GitOps, ArtifactGenerator, real Helm releases | label matching, templating, drift, ClusterPromotion, events, classifier |
-| MCP | read-only server (`60-mcp`) | read-only server (`60-mcp`) | in the dashboard; licence for external tools (`30-sveltos/demo-6`) |
+| MCP | read-only server (`70-mcp`) | read-only server (`70-mcp`) | in the dashboard; licence for external tools (`30-sveltos/demo-6`) |
 | Promotion | Kargo (`40-kargo`) | through Git | ClusterPromotion (`30-sveltos/demo-3`) |
 
 ![The chapter 15 lab](./images/00-overview.png)
@@ -40,7 +41,7 @@ cd chapter15
 
 ## Requirements
 
-Docker with about 12 GB of memory for the full lab, kind, kubectl, helm, git, curl, jq and yq.
+Docker with about 12 GB of memory for the full lab (15 GB with `60-openriti`), kind, kubectl, helm, git, curl, jq and yq.
 `00-lab/tools.sh` checks them and downloads the engine CLIs into `.bin/` (nothing is installed
 system-wide). Tested on macOS (arm64) with Docker 29, kind 0.33 and Kubernetes 1.37 on
 30 December 2026.
@@ -63,13 +64,14 @@ cd chapter15                              # all paths below are relative to chap
 
 40-kargo/setup.sh && 40-kargo/demo-1-promote.sh        # fleet promotion with Kargo + Argo CD
 50-argocd-plus-sveltos/setup.sh && 50-argocd-plus-sveltos/demo-1-cache.sh   # kubara pattern
-60-mcp/setup.sh && 60-mcp/check.sh        # agents read through MCP, read-only
+60-openriti/setup.sh && 60-openriti/demo-1-planes.sh … demo-4-mcp.sh       # OpenRiti, operated through Flux
+70-mcp/setup.sh && 70-mcp/check.sh        # agents read through MCP, read-only
 
 00-lab/down.sh                            # remove everything
 ```
 
 Or with `./run-all.sh` (see above), or with make: `make lab`, `make argocd`, `make flux`, `make sveltos`, `make kargo`,
-`make stack`, `make mcp`, `make all`, `make down`. Set `DEMO_PAUSE=1` to pause between steps
+`make stack`, `make openriti`, `make mcp`, `make all`, `make down`. Set `DEMO_PAUSE=1` to pause between steps
 when presenting.
 
 Each folder can also run on its own after `00-lab/up.sh`, except `40-kargo` and
@@ -86,7 +88,8 @@ looks for clusters with Flux.
 | [`30-sveltos`](30-sveltos/README.md) | Sveltos: the fleet manager; bootstrapping; MCP; agents and classifiers (below Table 15.7) |
 | [`40-kargo`](40-kargo/README.md) | fleet promotion (Table 15.2), unsolved challenges: promotion |
 | [`50-argocd-plus-sveltos`](50-argocd-plus-sveltos/README.md) | the two also stack (kubara reference setup) |
-| [`60-mcp`](60-mcp/README.md) | Agent-ready GitOps: MCP support compared; read through MCP, write through Git |
+| [`60-openriti`](60-openriti/README.md) | OpenRiti: a finished platform for humans and agents; GitOps inside OpenRiti; agents as first-class citizens |
+| [`70-mcp`](70-mcp/README.md) | Agent-ready GitOps: MCP support compared; read through MCP, write through Git |
 
 ## The same application everywhere
 

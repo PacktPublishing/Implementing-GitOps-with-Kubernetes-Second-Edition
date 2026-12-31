@@ -1,0 +1,7 @@
+# The label makes "default" an OpenRiti namespace on the control plane.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: default
+  labels:
+    openchoreo.dev/control-plane: "true"

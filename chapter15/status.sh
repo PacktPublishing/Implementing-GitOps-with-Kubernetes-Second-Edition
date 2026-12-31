@@ -54,9 +54,17 @@ pl=$(app_health platform)
 if [[ $pl == Healthy ]]; then row 50-argocd-plus-sveltos done "Argo CD app platform Healthy (manages Sveltos)" "50-argocd-plus-sveltos/setup.sh"
 else row 50-argocd-plus-sveltos todo "app platform ${pl:-missing} (needs 10-argocd)" "50-argocd-plus-sveltos/setup.sh && 50-argocd-plus-sveltos/demo-1-cache.sh"; fi
 
-# 60 MCP
-if [[ -f 60-mcp/.mcp.json ]]; then row 60-mcp done ".mcp.json generated" "60-mcp/check.sh"
-else row 60-mcp todo "no .mcp.json yet (needs 10-argocd and 20-flux)" "60-mcp/setup.sh && 60-mcp/check.sh"; fi
+# 60 OpenRiti
+og=$(k kind-openriti -n default get component greeter -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}')
+op=$(k kind-openriti -n default get releasebinding greeter-production -o jsonpath='{.spec.releaseName}')
+if [[ $og == True && -n $op ]]; then row 60-openriti done "greeter Ready; production on $op" "60-openriti/demo-3-promote.sh status"
+elif [[ $og == True ]]; then row 60-openriti todo "greeter Ready in development, not promoted yet" "60-openriti/demo-3-promote.sh"
+elif kind get clusters 2>/dev/null | grep -qx openriti; then row 60-openriti todo "cluster openriti exists, greeter not Ready" "60-openriti/setup.sh"
+else row 60-openriti todo "not installed (independent; needs only 00-lab)" "60-openriti/setup.sh && 60-openriti/demo-2-deploy.sh"; fi
+
+# 70 MCP
+if [[ -f 70-mcp/.mcp.json ]]; then row 70-mcp done ".mcp.json generated" "70-mcp/check.sh"
+else row 70-mcp todo "no .mcp.json yet (needs 10-argocd and 20-flux)" "70-mcp/setup.sh && 70-mcp/check.sh"; fi
 
 (( JSON )) || { echo; echo "next: ${next:-everything is set up; run any demo, or 00-lab/down.sh to clean up (ask first)}"; }
 exit 0

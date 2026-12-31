@@ -20,7 +20,7 @@ data:
   timeout.reconciliation: 20s          # poll Git every 20 s so the demos react quickly
   timeout.hard.reconciliation: 0s
   accounts.alice: login                # a developer of team-a, demo 5
-  accounts.mcp: apiKey                 # the identity behind the MCP server, read-only (60-mcp)
+  accounts.mcp: apiKey                 # the identity behind the MCP server, read-only (70-mcp)
 ---
 apiVersion: v1
 kind: ConfigMap

@@ -53,13 +53,22 @@ stack: ## Argo CD manages Sveltos and its profiles (kubara pattern)
 	50-argocd-plus-sveltos/setup.sh
 	50-argocd-plus-sveltos/demo-1-cache.sh
 
-mcp: ## read-only MCP servers for Argo CD and Flux
-	60-mcp/setup.sh
-	60-mcp/check.sh
+openriti: ## OpenRiti control plane on cluster openriti, operated through Flux
+	60-openriti/setup.sh
+	60-openriti/demo-1-planes.sh
+	60-openriti/demo-2-deploy.sh
+	60-openriti/demo-3-promote.sh
+	60-openriti/demo-3-promote.sh change
+	60-openriti/demo-3-promote.sh
+	60-openriti/demo-4-mcp.sh
 
-all: lab argocd flux sveltos kargo stack mcp ## everything, in order
+mcp: ## read-only MCP servers for Argo CD and Flux
+	70-mcp/setup.sh
+	70-mcp/check.sh
+
+all: lab argocd flux sveltos kargo stack openriti mcp ## everything, in order
 
 down: ## delete the lab
 	00-lab/down.sh
 
-.PHONY: help tools lab argocd flux flux-bootstrap sveltos kargo stack mcp all down
+.PHONY: help tools lab argocd flux flux-bootstrap sveltos kargo stack openriti mcp all down

@@ -1,0 +1,16 @@
+# Developer API: "a service called greeter in project shop". The platform team's
+# ClusterComponentType "service" decides what Kubernetes resources it becomes.
+apiVersion: openchoreo.dev/v1alpha1
+kind: Component
+metadata:
+  name: greeter
+  namespace: default
+spec:
+  owner:
+    projectName: shop
+  componentType:
+    kind: ClusterComponentType
+    name: deployment/service
+  autoDeploy: true      # every new release goes to the first environment (development) automatically
+  parameters:
+    replicas: 1

@@ -88,7 +88,15 @@ the real output of the demo scripts.
 | `stack-03-sveltos-delivered-addon.png` | Sveltos delivered kube-state-metrics to dev |
 | `stack-04-cache-terminal.png` | one object in Argo CD, 7 objects per cluster; a change through Git |
 
-## MCP (`60-mcp`)
+## OpenRiti (`60-openriti`)
+
+| File | Shows |
+|---|---|
+| `openriti-01-portal-greeter.png` | the component in the portal: deployed to development and production, relation to the ClusterComponentType `service` |
+| `openriti-02-portal-deploy.png` | deploy view: development → production, the release per environment |
+| `openriti-03-promotion-status.png` | `demo-3-promote.sh status`: both environments on the same release, production with 2 replicas |
+
+## MCP (`70-mcp`)
 
 | File | Shows |
 |---|---|
@@ -104,5 +112,5 @@ shot.py ui  sveltos-04-cluster-prod "http://127.0.0.1:8082/sveltos/clusters" --l
 some-demo.sh | shot.py term my-terminal "Title"
 ```
 
-`--login` handles Argo CD (session cookie), Kargo, Gitea and the Sveltos dashboard (token from
-`30-sveltos/dashboard-token.sh`). Sessions are kept in `.work/pw`.
+`--login` handles Argo CD (session cookie), Kargo, Gitea, the Sveltos dashboard (token from
+`30-sveltos/dashboard-token.sh`) and the OpenRiti portal (ThunderID sign-in; `60-openriti/forward.sh` must run). Sessions are kept in `.work/pw`.

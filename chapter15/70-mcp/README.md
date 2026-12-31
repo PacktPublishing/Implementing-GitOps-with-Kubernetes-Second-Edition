@@ -1,4 +1,4 @@
-# 60 – MCP: agents read through MCP, write through Git
+# 70 – MCP: agents read through MCP, write through Git
 
 Chapter section: *Agent-ready GitOps: MCP support compared* (Table 15.4, Figure 15.4) and the
 rule below it: *let the agent read everything and change nothing except Git*. The servers do
@@ -6,7 +6,7 @@ not enforce that rule by themselves; this folder shows how to make it real.
 
 ## What happens - Overview
 
-![](../images/60-overview.png)
+![](../images/70-overview.png)
 
 | Engine | Server | Read-only switch used here | Identity behind it |
 |---|---|---|---|
@@ -19,10 +19,10 @@ not enforce that rule by themselves; this folder shows how to make it real.
 Requires Argo CD (`../01-argocd-bootstrap.sh`) and Flux (`../20-flux/setup-dev.sh`, `setup-prod.sh`).
 Sveltos (`../04-sveltos-register.sh`) is optional: without it, `.mcp.json` has no `sveltos` entry.
 
-Run every command from this folder. The scripts find their own paths, so they also work from elsewhere, but the relative paths below assume `chapter15/60-mcp`:
+Run every command from this folder. The scripts find their own paths, so they also work from elsewhere, but the relative paths below assume `chapter15/70-mcp`:
 
 ```bash
-cd chapter15/60-mcp
+cd chapter15/70-mcp
 ./setup.sh             # token for account mcp, kubeconfig, .mcp.json with three read-only servers
 ./check.sh             # talk to all three without an AI client: tools, read-only mode, Sveltos licence boundary
 ./sveltos-forward.sh   # in a second terminal: makes the Sveltos server reachable on 127.0.0.1:19000

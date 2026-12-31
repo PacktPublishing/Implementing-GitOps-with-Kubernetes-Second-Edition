@@ -1,0 +1,23 @@
+# Registers the data plane with the control plane. setup.sh fills in clientCA:
+# the CA of the cluster agent's client certificate, so the control plane knows
+# which agent may connect as planeID "default".
+apiVersion: openchoreo.dev/v1alpha1
+kind: ClusterDataPlane
+metadata:
+  name: default
+spec:
+  planeID: default
+  clusterAgent:
+    clientCA:
+      value: ""
+  secretStoreRef:
+    name: default
+  gateway:
+    ingress:
+      external:
+        http:
+          host: openchoreoapis.localhost
+          listenerName: http
+          port: 19080
+        name: gateway-default
+        namespace: openchoreo-data-plane

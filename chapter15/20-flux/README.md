@@ -61,7 +61,7 @@ In production CI signs the artifact (`cosign sign`) and the `OCIRepository` veri
 | `manifests/flux-operator-values.yaml`, `manifests/flux-web-access.yaml` | Web UI user, RBAC, NodePort 30090 |
 | `repo/` | content of the Gitea repository `flux-demo` (see `repo/README.md`) |
 
-The Flux MCP server is in `../60-mcp`.
+The Flux MCP server is in `../70-mcp`.
 
 ## Explained (optional)
 

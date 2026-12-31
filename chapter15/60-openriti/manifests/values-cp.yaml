@@ -1,0 +1,37 @@
+# Vendored from openchoreo/openchoreo release-v1.3 (install/k3d/single-cluster/values-cp.yaml), Apache-2.0.
+# Lab change: port 8080 -> 8090 (8080 is the Argo CD UI on the hub cluster), occ remote disabled.
+# Helm values for OpenChoreo Control Plane in k3d single-cluster setup
+
+openchoreoApi:
+  http:
+    hostnames:
+      - api.openchoreo.localhost
+  config:
+    server:
+      publicUrl: "http://api.openchoreo.localhost:8090"
+    remoteConnect:
+      # `occ remote` tunnels. Router NodePort 30443 is mapped to the host in config.yaml.
+      enabled: false
+backstage:
+  secretName: backstage-secrets
+  baseUrl: "http://openchoreo.localhost:8090"
+  http:
+    hostnames:
+      - openchoreo.localhost
+portalAssistant:
+  config:
+    observerApiUrl: "http://observer.openchoreo.localhost:11080"
+security:
+  oidc:
+    issuer: "http://thunder.openchoreo.localhost:8090"
+    jwksUrl: "http://thunder.openchoreo.localhost:8090/oauth2/jwks"
+    authorizationUrl: "http://thunder.openchoreo.localhost:8090/oauth2/authorize"
+    tokenUrl: "http://thunder.openchoreo.localhost:8090/oauth2/token"
+gateway:
+  httpPort: 8090
+  httpsPort: 8443
+  tls:
+    enabled: false
+features:
+  secretManagement:
+    enabled: true

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Screenshots of the lab UIs and of terminal output, with Playwright and the local Chrome.
 
-  shot.py ui   <name> <url> [--login argocd|kargo|sveltos|gitea] [--wait TEXT] [--click TEXT]... [--sleep S]
+  shot.py ui   <name> <url> [--login argocd|kargo|sveltos|gitea|openriti] [--wait TEXT] [--click TEXT]... [--sleep S]
   shot.py term <name> <title>  < output.txt      # renders terminal output as an image
 
 Images go to chapter15/screenshots/<name>.png. Needs: pip install playwright (uses channel=chrome).
@@ -48,6 +48,13 @@ def login(ctx, page, kind):
         page.get_by_placeholder('Paste your token').fill(sveltos_token())
         page.get_by_role('button', name='Sign In').click()
         page.wait_for_url(lambda u: '/login' not in u, timeout=30000); settle(page)
+    elif kind == 'openriti':   # portal -> ThunderID sign-in -> back to the portal (60-openriti/forward.sh must run)
+        page.goto('http://openchoreo.localhost:8090/'); settle(page)
+        page.get_by_role('button', name='Sign In').click()
+        page.wait_for_url(lambda u: 'thunder.' in u, timeout=30000); settle(page)
+        page.fill('input[name=username]', 'admin@openchoreo.dev'); page.fill('input[name=password]', 'Admin@123')
+        page.click('button[type=submit]')
+        page.wait_for_url(lambda u: u.startswith('http://openchoreo.localhost:8090'), timeout=60000); settle(page)
 
 
 def ui(a):

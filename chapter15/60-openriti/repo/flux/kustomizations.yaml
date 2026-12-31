@@ -1,0 +1,52 @@
+# Same order as openriti-platform/sample-gitops: cluster-wide types, then the
+# namespace, then the platform team's resources, then the developers' projects.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform-shared
+  namespace: flux-system
+spec:
+  interval: 1m
+  path: ./platform-shared
+  prune: true
+  sourceRef: { kind: GitRepository, name: openriti-platform }
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: namespaces
+  namespace: flux-system
+spec:
+  interval: 1m
+  path: ./namespaces/default/namespace
+  prune: false
+  sourceRef: { kind: GitRepository, name: openriti-platform }
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: platform
+  namespace: flux-system
+spec:
+  interval: 1m
+  path: ./namespaces/default/platform
+  prune: true
+  targetNamespace: default
+  sourceRef: { kind: GitRepository, name: openriti-platform }
+  dependsOn:
+    - name: platform-shared
+    - name: namespaces
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: projects
+  namespace: flux-system
+spec:
+  interval: 1m
+  path: ./namespaces/default/projects
+  prune: true
+  targetNamespace: default
+  sourceRef: { kind: GitRepository, name: openriti-platform }
+  dependsOn:
+    - name: platform
