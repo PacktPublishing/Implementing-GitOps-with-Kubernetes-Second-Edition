@@ -1,0 +1,37 @@
+# Lab settings for Argo CD. In production you would add SSO (OIDC) instead of local accounts.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cmd-params-cm
+  namespace: argocd
+  labels: { app.kubernetes.io/part-of: argocd }
+data:
+  server.insecure: "true"                                     # plain HTTP on 127.0.0.1:8080
+  hydrator.enabled: "true"                                    # source hydrator (beta since 3.5)
+  applicationsetcontroller.enable.progressive.syncs: "true"   # RollingSync (beta since 3.3)
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-cm
+  namespace: argocd
+  labels: { app.kubernetes.io/part-of: argocd }
+data:
+  timeout.reconciliation: 20s          # poll Git every 20 s so the demos react quickly
+  timeout.hard.reconciliation: 0s
+  accounts.alice: login                # a developer of team-a, demo 5
+  accounts.mcp: apiKey                 # the identity behind the MCP server, read-only (60-mcp)
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argocd-rbac-cm
+  namespace: argocd
+  labels: { app.kubernetes.io/part-of: argocd }
+data:
+  policy.default: ""                   # no access unless a rule grants it
+  policy.csv: |
+    # alice is a developer of team-a: see and sync, but not delete, and only in team-a
+    g, alice, proj:team-a:developer
+    # the MCP identity may read everything and change nothing
+    g, mcp, role:readonly

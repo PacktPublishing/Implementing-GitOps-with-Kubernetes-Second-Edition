@@ -1,0 +1,56 @@
+# Chapter 15, "Sveltos: install the hub, register the clusters".
+# A ClusterProfile is a label selector plus a list of what to deploy there.
+# Every cluster with env=prod gets the production baseline the moment it is
+# registered or labelled; nothing per cluster is written to Git.
+apiVersion: config.projectsveltos.io/v1beta1
+kind: ClusterProfile
+metadata:
+  name: prod-baseline
+spec:
+  clusterSelector:
+    matchLabels:
+      env: prod
+  syncMode: Continuous
+  policyRefs:
+    - kind: ConfigMap
+      name: prod-baseline
+      namespace: projectsveltos
+---
+# The content: a namespace for platform tools with a default quota and a
+# default-deny network policy. Sveltos fills in the cluster name per cluster.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prod-baseline
+  namespace: projectsveltos
+  annotations:
+    projectsveltos.io/template: "ok"   # render {{ .Cluster... }} per cluster
+data:
+  baseline.yaml: |
+    apiVersion: v1
+    kind: Namespace
+    metadata:
+      name: platform-baseline
+      labels:
+        baseline.example.io/cluster: "{{ .Cluster.metadata.name }}"
+        baseline.example.io/profile: prod-baseline
+    ---
+    apiVersion: v1
+    kind: ResourceQuota
+    metadata:
+      name: default-quota
+      namespace: platform-baseline
+    spec:
+      hard:
+        pods: "20"
+        requests.cpu: "2"
+        requests.memory: 4Gi
+    ---
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: default-deny-ingress
+      namespace: platform-baseline
+    spec:
+      podSelector: {}
+      policyTypes: [Ingress]

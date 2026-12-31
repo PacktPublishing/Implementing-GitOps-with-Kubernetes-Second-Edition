@@ -1,0 +1,46 @@
+# RBAC for the anonymous Web UI user, and a NodePort to reach the UI from the laptop.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: flux-demo-admins
+subjects:
+  - kind: Group
+    name: flux-demo-admins
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: flux-web-admin
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flux-web-nodeport
+  namespace: flux-system
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: flux-operator
+  ports:
+    - name: http-web
+      port: 9080
+      targetPort: http-web
+      nodePort: 30090
+---
+# The chart's NetworkPolicy admits the UI port only from pods. A NodePort
+# connection arrives from the node, so allow it explicitly for the lab.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: flux-web-nodeport
+  namespace: flux-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: flux-operator
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock: { cidr: 0.0.0.0/0 }
+      ports:
+        - { port: 9080, protocol: TCP }

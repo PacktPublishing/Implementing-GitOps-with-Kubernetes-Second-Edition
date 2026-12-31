@@ -1,0 +1,10 @@
+# Values for the prod stage. Kargo sets image.tag during a promotion,
+# renders the chart into a promotion branch and opens a pull request
+# against stage/prod. Merging the pull request is the approval.
+replicaCount: 2
+image:
+  tag: 6.9.0
+ui:
+  message: "prod: rendered by Kargo, approved by a pull request"
+resources:
+  requests: { cpu: 10m, memory: 32Mi }

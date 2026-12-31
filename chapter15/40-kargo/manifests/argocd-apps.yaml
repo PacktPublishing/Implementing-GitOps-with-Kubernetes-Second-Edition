@@ -1,0 +1,31 @@
+# Two Argo CD Applications, one per stage and cluster. Each syncs the stage
+# branch that Kargo writes. The annotation allows the Kargo stage to update
+# (sync) the application during a promotion.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: kargo-podinfo
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - list:
+        elements:
+          - { stage: dev,  cluster: dev }
+          - { stage: prod, cluster: prod }
+  template:
+    metadata:
+      name: "kargo-podinfo-{{ .stage }}"
+      annotations:
+        kargo.akuity.io/authorized-stage: "kargo-demo:{{ .stage }}"
+    spec:
+      project: default
+      source:
+        repoURL: http://gitea:3000/gitops/kargo-demo.git
+        targetRevision: "stage/{{ .stage }}"
+        path: .
+      destination:
+        name: "{{ .cluster }}"
+        namespace: podinfo-kargo
+      syncPolicy:
+        syncOptions: [CreateNamespace=true]

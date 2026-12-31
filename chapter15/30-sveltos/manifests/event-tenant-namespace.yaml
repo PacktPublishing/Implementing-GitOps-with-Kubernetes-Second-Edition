@@ -1,0 +1,74 @@
+# Events that become self-service. A team labels a namespace as a tenant in
+# any managed cluster; Sveltos deploys the tenant guardrails into it.
+# The platform team writes this rule once; nobody opens a ticket.
+apiVersion: lib.projectsveltos.io/v1beta1
+kind: EventSource
+metadata:
+  name: tenant-namespace
+spec:
+  collectResources: true
+  resourceSelectors:
+    - group: ""
+      version: v1
+      kind: Namespace
+      evaluateCEL:
+        - name: labelled-as-tenant
+          rule: has(resource.metadata.labels) && "platform.example.io/tenant" in resource.metadata.labels && resource.metadata.labels["platform.example.io/tenant"] == "true"
+---
+apiVersion: lib.projectsveltos.io/v1beta1
+kind: EventTrigger
+metadata:
+  name: tenant-guardrails
+spec:
+  sourceClusterSelector:
+    matchExpressions:
+      - { key: env, operator: In, values: [dev, prod] }
+  eventSourceName: tenant-namespace
+  oneForEvent: true                  # one set of guardrails per namespace
+  policyRefs:
+    - kind: ConfigMap
+      name: tenant-guardrails
+      namespace: projectsveltos
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tenant-guardrails
+  namespace: projectsveltos
+  annotations:
+    projectsveltos.io/instantiate: ok   # filled with the namespace that caused the event
+data:
+  guardrails.yaml: |
+    apiVersion: v1
+    kind: ResourceQuota
+    metadata:
+      name: tenant-quota
+      namespace: {{ .Resource.metadata.name }}
+    spec:
+      hard:
+        pods: "10"
+        requests.cpu: "1"
+        requests.memory: 2Gi
+    ---
+    apiVersion: v1
+    kind: LimitRange
+    metadata:
+      name: tenant-defaults
+      namespace: {{ .Resource.metadata.name }}
+    spec:
+      limits:
+        - type: Container
+          defaultRequest: { cpu: 50m, memory: 64Mi }
+          default: { cpu: 200m, memory: 256Mi }
+    ---
+    apiVersion: networking.k8s.io/v1
+    kind: NetworkPolicy
+    metadata:
+      name: tenant-isolation
+      namespace: {{ .Resource.metadata.name }}
+    spec:
+      podSelector: {}
+      policyTypes: [Ingress]
+      ingress:
+        - from:
+            - podSelector: {}     # only traffic from inside the tenant namespace

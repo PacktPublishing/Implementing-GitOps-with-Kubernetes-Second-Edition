@@ -1,0 +1,25 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: podinfo
+spec:
+  replicas: 1
+  # A pod counts as available only after 15 s, so you can watch prod wait for dev.
+  minReadySeconds: 15
+  selector:
+    matchLabels: { app: podinfo }
+  template:
+    metadata:
+      labels: { app: podinfo }
+    spec:
+      containers:
+        - name: podinfo
+          image: ghcr.io/stefanprodan/podinfo:6.9.4
+          ports: [{ name: http, containerPort: 9898 }]
+          env:
+            - name: PODINFO_UI_MESSAGE
+              value: "delivered by Argo CD"
+          readinessProbe:
+            httpGet: { path: /readyz, port: 9898 }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }

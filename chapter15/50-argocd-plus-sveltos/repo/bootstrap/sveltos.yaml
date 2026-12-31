@@ -1,0 +1,46 @@
+# Argo CD installs and upgrades Sveltos on the hub from Git.
+# Version and configuration of Sveltos are a commit, like everything else.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sveltos
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://projectsveltos.github.io/helm-charts
+    chart: projectsveltos
+    targetRevision: 1.19.1
+    helm:
+      releaseName: projectsveltos
+      valuesObject:
+        agent:
+          managementCluster: true      # agentless mode, as in 30-sveltos
+        telemetry:
+          disabled: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: projectsveltos
+  syncPolicy:
+    automated: { prune: false, selfHeal: true }
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+---
+# Argo CD delivers the Sveltos profiles to the hub. Sveltos delivers their
+# content to the fleet.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sveltos-profiles
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: http://gitea:3000/gitops/argocd-plus-sveltos.git
+    targetRevision: main
+    path: profiles
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }

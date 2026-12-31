@@ -1,0 +1,10 @@
+# Values for the dev stage. Kargo sets image.tag during a promotion
+# (yaml-update in the clone, not committed to main) and renders the chart
+# with these values (helm-template) into the branch stage/dev.
+replicaCount: 1
+image:
+  tag: 6.9.0
+ui:
+  message: "dev: rendered and promoted by Kargo"
+resources:
+  requests: { cpu: 10m, memory: 32Mi }

@@ -1,0 +1,33 @@
+# Chapter 15, "Flux: bootstrap writes to Git first", the Flux Operator road.
+# One object declares the Flux version, the components and the sync source.
+# The operator installs, upgrades and repairs Flux from it.
+# Used for kind-dev by 20-flux/setup-dev.sh.
+apiVersion: fluxcd.controlplane.io/v1
+kind: FluxInstance
+metadata:
+  name: flux
+  namespace: flux-system
+  annotations:
+    fluxcd.controlplane.io/reconcileEvery: "1h"
+spec:
+  distribution:
+    version: "2.10.x"
+    registry: "ghcr.io/fluxcd"
+  components:
+    - source-controller
+    - kustomize-controller
+    - helm-controller
+    - notification-controller
+    - source-watcher            # ArtifactGenerator, needs Flux 2.7 or later
+  cluster:
+    type: kubernetes
+    multitenant: false
+    networkPolicy: true
+    domain: "cluster.local"
+  sync:
+    kind: GitRepository
+    url: "http://gitea:3000/gitops/flux-demo.git"
+    ref: "refs/heads/main"
+    path: "clusters/dev"
+    pullSecret: "flux-system"
+    interval: 30s

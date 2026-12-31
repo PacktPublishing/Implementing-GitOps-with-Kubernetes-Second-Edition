@@ -1,0 +1,8 @@
+# Spoke "prod": target for Argo CD, Kargo and Sveltos, runs its own Flux (Gitless, from OCI).
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: prod
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30090, hostPort: 9081 }   # Flux Web UI of prod

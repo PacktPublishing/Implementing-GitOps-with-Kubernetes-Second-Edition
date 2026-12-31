@@ -1,0 +1,3 @@
+# dev-specific values (merged on top of values.yaml by the ArtifactGenerator)
+ui:
+  message: "dev: chart from OCI, values from Git, composed by the ArtifactGenerator"
