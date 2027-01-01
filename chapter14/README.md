@@ -34,50 +34,11 @@ Recommendations:
 
 The chapter describes a platform in four layers. Two contracts connect them, and GitOps delivers all of them. Every example covers one area. Each builds on the ones before it.
 
-```mermaid
-flowchart TB
-    accTitle: How the examples map to the chapter's layers
-    accDescr: Examples 00 and 01 form the GitOps foundation; 02 to 04 cover layer 1 inference; 05 covers layer 2 agent runtime; 06 covers layer 3 software factory; 07 combines them. Layer 0 metal as code is not local.
-    subgraph G["GitOps foundation"]
-        E00["00 local hub<br/>kubara, kind, Argo CD, Gitea"]
-        E01["01 engine contract<br/>catalog services, team onboarding,<br/>patch and rollback as commits"]
-    end
-    subgraph L0["Layer 0: metal"]
-        X0["not local: kMetal, vMetal, NVKE<br/>the hub plays an onboarded spoke"]
-    end
-    subgraph L1["Layer 1: inference"]
-        E02["02 GPUs as a shared resource<br/>sharing modes, Kueue quotas"]
-        E03["03 models as artifacts<br/>digest pinning, eval gate, promotion"]
-        E04["04 model gateway<br/>one listener per data class"]
-    end
-    subgraph L2["Layer 2: agents"]
-        E05["05 kagent 1.0 on Agent Substrate<br/>actors in gVisor, inferred egress"]
-    end
-    subgraph L3["Layer 3: factory"]
-        E06["06 AgentClaim platform API<br/>guardrails, factory commits claims"]
-    end
-    E07["07 end to end<br/>one request, two data classes"]
-
-    E00 --> E01
-    E01 --> E02 --> E03 --> E04
-    E04 -- "contract: model gateway" --> E05
-    E05 -- "contract: agent definitions" --> E06
-    E06 --> E07
-    X0 -. "registers a spoke" .-> E01
-```
+![How the examples map to the chapter: examples 00 and 01 form the GitOps foundation; 02 to 04 cover layer 1 (inference); 05 covers layer 2 (agent runtime); 06 covers layer 3 (software factory); 07 combines them. Layer 0 (metal as code) is not local. The model gateway and the agent definitions are the two contracts between the layers.](./images/readme-examples-map.png)
 
 Every example follows the same loop. Only the files and the people differ:
 
-```mermaid
-flowchart LR
-    accTitle: The shared loop of every example
-    accDescr: Scripts edit files, kubara generate renders values, git commit and push to Gitea, Argo CD ApplicationSets apply the cluster state; runtime state stays out of Git.
-    W["script edits files<br/>.work/platform"] --> K["kubara generate<br/>renders values"]
-    K --> C["git commit + push<br/>to Gitea"]
-    C --> A["Argo CD<br/>ApplicationSets"]
-    A --> CL["cluster state"]
-    CL -. "runtime state stays here,<br/>never in Git" .-> CL
-```
+![The shared loop of every example: a script edits files in .work/platform, kubara generate renders values, git commit and push to Gitea, Argo CD ApplicationSets apply the cluster state. Runtime state stays in the cluster, never in Git.](./images/readme-shared-loop.png)
 
 ## The examples
 
