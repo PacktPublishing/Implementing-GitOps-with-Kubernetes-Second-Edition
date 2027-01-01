@@ -19,8 +19,8 @@ RUN useradd --create-home appuser
 # Runs all subsequent instructions and the container process without root privileges.
 USER appuser
 
-# Documents that the application listens on TCP port 80 without publishing the port itself.
-EXPOSE 80
+# Documents that the application listens on TCP port 8080 (see app.py) without publishing the port itself.
+EXPOSE 8080
 
 # Sets the NAME environment variable to World; the current app.py does not use it yet.
 ENV NAME=World

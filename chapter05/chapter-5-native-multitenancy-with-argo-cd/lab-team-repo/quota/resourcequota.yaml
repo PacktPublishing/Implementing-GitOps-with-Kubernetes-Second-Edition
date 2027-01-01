@@ -1,0 +1,9 @@
+# A team tries to raise its own quota. ResourceQuota is on the project's
+# namespaceResourceBlacklist, so Argo CD refuses before it calls the API server.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: more-please
+spec:
+  hard:
+    limits.cpu: "200"

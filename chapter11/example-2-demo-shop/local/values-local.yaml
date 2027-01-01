@@ -1,0 +1,31 @@
+# Lab overrides for the demo shop on a kind cluster, applied after ../otel-demo-shop-helm-values.yaml.
+# Goal: a smaller footprint (about 2.5 GiB instead of 5+ GiB) and load that goes through Traefik.
+
+components:
+  load-generator:
+    envOverrides:
+      # The book points Locust at the public shop URL. In the lab the load goes to Traefik
+      # inside the cluster, so every request is counted in traefik_service_requests_total.
+      - name: LOCUST_HOST
+        value: "http://traefik.traefik.svc"
+      - name: LOCUST_USERS
+        value: "5"
+      # The headless browser users need about 1 GiB more memory. HTTP users are enough here.
+      - name: LOCUST_BROWSER_TRAFFIC_ENABLED
+        value: "false"
+    resources:
+      limits:
+        memory: 400Mi
+  # Not needed for the SLO example. Each one saves 100-500 MiB.
+  accounting:
+    enabled: false
+  fraud-detection:
+    enabled: false
+  agent:
+    enabled: false
+  chatbot:
+    enabled: false
+  mcp:
+    enabled: false
+  telemetry-docs:
+    enabled: false

@@ -1,0 +1,13 @@
+# Second cluster: registered in Argo CD with the label env=prod, so the
+# ApplicationSet cluster generators have more than one cluster to choose from.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ch05-prod
+nodes:
+  - role: control-plane
+# containerd reads /etc/containerd/certs.d, where up.sh maps localhost:18550 to the
+# registry container ch05-registry (the lab image simple-webapp).
+containerdConfigPatches:
+  - |-
+    [plugins."io.containerd.grpc.v1.cri".registry]
+      config_path = "/etc/containerd/certs.d"

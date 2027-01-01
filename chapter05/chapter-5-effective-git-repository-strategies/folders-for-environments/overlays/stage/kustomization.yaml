@@ -5,5 +5,8 @@ resources:
 patches:
   - path: patch.yaml
 namePrefix: stage-
-commonLabels:
-  variant: stage
+# "labels" replaces the deprecated "commonLabels" field (kustomize v5).
+labels:
+  - pairs:
+      variant: stage
+    includeSelectors: true

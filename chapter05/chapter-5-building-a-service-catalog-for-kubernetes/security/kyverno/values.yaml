@@ -1,16 +1,19 @@
 kyverno:
+  # Replicas per controller. Kyverno refuses 0 replicas (the chart fails with
+  # "Kyverno does not support running with 0 replicas"). Use 1 for a lab or a
+  # small cluster and 3 for the admission controller in production (HA).
   # Admission controller configuration
   admissionController:
-    replicas: 0
+    replicas: 1
   # Reports controller configuration
   reportsController:
-    replicas: 0
+    replicas: 1
   # Cleanup controller configuration
   cleanupController:
-    replicas: 0
+    replicas: 1
   # Background controller configuration
   backgroundController:
-    replicas: 0
+    replicas: 1
 
   # CRDs configuration
   crds:

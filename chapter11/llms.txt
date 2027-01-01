@@ -1,0 +1,30 @@
+# Chapter 11 examples: Observability with GitOps
+
+> A local lab for the observability examples of "Implementing GitOps with Kubernetes, 2nd edition", chapter 11. One kind cluster (ch11) runs kube-prometheus-stack, the Blackbox Exporter, Traefik and Argo CD; a Gitea container is the Git server; example 6 adds a second kind cluster (ch11-spoke). The examples are plain Kubernetes resources: a Probe with alert rules, an availability SLO with multi-window burn-rate alerts on the OpenTelemetry demo shop, DORA signals from Argo CD, Grafana dashboards as ConfigMaps, OpenTelemetry Collector, Operator and Tempo from a kubara catalog, one dashboard delivered to hub and spoke by an ApplicationSet, and alert rules for Argo CD itself. CPU only. No cloud account and no kubara needed.
+
+The lab commits every example to Git and Argo CD applies it. Coding agents should start with AGENTS.md, which lists the run order, the rules, the endpoints, and troubleshooting.
+
+## Start here
+
+- [AGENTS.md](AGENTS.md): guide for coding agents. Run order, rules, endpoints and credentials, troubleshooting
+- [README.md](README.md): book sections mapped to examples; every example, how to run it, what to look at, the result observed in testing
+- [doctor.sh](doctor.sh): preflight checks (`--json` for machine-readable output)
+- [status.sh](status.sh): which parts are set up and where to resume (`--json`)
+- [run-all.sh](run-all.sh): all parts in order, or a selection (`1,4`, `3-5`, `validate`); `--list` prints the commands
+
+## Examples
+
+- [Example 1: Blackbox Exporter](example-1-blackbox-exporter/probe.yaml): Probe for https://example.com (works) and https://broken.example.invalid (fails by design), three alert rules (down, slow, certificate expiry); a lab-only probe of an in-cluster Service
+- [Example 2: SLO as PrometheusRule](example-2-demo-shop/otel-demo-shop-prometheusrule.yaml): 99.5 % availability from Traefik metrics, recording rules for 5m/1h/6h, fast and slow burn alerts, promtool unit tests; the demo shop is installed with Helm and broken on purpose
+- [Example 2: error budget gate](example-2-demo-shop/promotion-gate/prod/slo-gate.yaml): Argo CD PreSync Job that blocks promotion to prod while the staging SLO burns its budget; retry promotes once staging is healthy
+- [Example 3: DORA metrics from Argo CD](example-3-dora-metrics/run.sh): deployment frequency, lead time, change failure and recovery time from Argo CD signals; Argo CD Notifications post DORA records to a webhook receiver ([values](example-3-dora-metrics/argocd-notifications/values.yaml))
+- [Example 4: Grafana dashboard as code](example-4-export-grafana-dashboard/configmap.yaml): the Argo CD dashboard as ConfigMap and as Kustomize configMapGenerator
+- [Example 5: OTel in the GitOps workflow](example-5-add-otel-to-gitops-workflow/my-catalog/Catalog.yaml): kubara catalog with umbrella charts for Collector, Operator and Tempo; auto-instrumented Node.js app ([otel-demo.yaml](example-5-add-otel-to-gitops-workflow/otel-demo.yaml)); the collector as OpenTelemetryCollector resource with image and RBAC ([collector-cr/](example-5-add-otel-to-gitops-workflow/collector-cr/otel-collector.yaml))
+- [Example 6: hub and spoke-1](example-6-grafana-dashboard-hub-and-spoke-1/astronomy-shop-observability/shop-observability.yaml): ApplicationSet with a cluster generator (label shop=enabled) delivers the shop dashboard to two clusters
+- [Example 7: alert rules](example-7-alerts/rules-examples.yaml): 12 rules for Argo CD Applications and Argo CD itself, checked with promtool
+
+## Optional
+
+- [00-lab/lib.sh](00-lab/lib.sh): shared helpers (publish, argo_application, prom_query, alert_state)
+- [00-lab/versions.env](00-lab/versions.env): pinned versions
+- [00-lab/validate.sh](00-lab/validate.sh): offline checks of all examples

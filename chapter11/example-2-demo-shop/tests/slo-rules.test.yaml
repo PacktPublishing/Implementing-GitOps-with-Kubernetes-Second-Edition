@@ -1,0 +1,61 @@
+# promtool unit tests for the SLO rules (offline, no cluster):
+#   00-lab/validate.sh runs them. promtool reads rule files, not PrometheusRule objects, so the script
+#   extracts .spec of otel-demo-shop-prometheusrule.yaml into a file with the same name next to this one.
+rule_files:
+  - otel-demo-shop-prometheusrule.yaml
+evaluation_interval: 30s
+tests:
+  # Healthy shop, no 5xx at all: the error ratio is 0 (not empty), no alert.
+  - interval: 1m
+    input_series:
+      - series: 'traefik_service_requests_total{exported_service="shop-shop-80@kubernetes", code="200"}'
+        values: '0+60x30'
+    promql_expr_test:
+      - expr: slo:sli_error:ratio_rate5m{service="shop"}
+        eval_time: 20m
+        exp_samples:
+          - labels: 'slo:sli_error:ratio_rate5m{service="shop"}'
+            value: 0
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: ShopErrorBudgetBurnFast
+        exp_alerts: []
+
+  # No traffic at all: no SLI (empty), no alert.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="other"}'
+        values: '1x30'
+    promql_expr_test:
+      - expr: slo:sli_error:ratio_rate5m{service="shop"}
+        eval_time: 20m
+        exp_samples: []
+
+  # One hour healthy, then every request fails (frontend scaled to 0).
+  - interval: 1m
+    input_series:
+      - series: 'traefik_service_requests_total{exported_service="shop-shop-80@kubernetes", code="200"}'
+        values: '0+60x60 3600x40'
+      - series: 'traefik_service_requests_total{exported_service="shop-shop-80@kubernetes", code="503"}'
+        values: '0x60 60+60x40'
+    alert_rule_test:
+      - eval_time: 58m
+        alertname: ShopErrorBudgetBurnFast
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: ShopErrorBudgetBurnFast
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              service: shop
+            exp_annotations:
+              summary: "Shop is burning its 30 day error budget at 14x speed"
+              runbook: https://git.example.com/runbooks/shop-slo
+      - eval_time: 95m
+        alertname: ShopErrorBudgetBurnSlow
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: shop
+            exp_annotations:
+              summary: "Shop is burning its 30 day error budget at 6x speed"

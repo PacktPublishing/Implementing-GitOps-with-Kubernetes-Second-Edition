@@ -4,7 +4,7 @@
 
 ingress:
   enabled: true
-  host: hub-dev.stackit.run
+  host: hub-dev.example.com
   path: "/"
   ingressClassName: traefik
   annotations:
@@ -116,7 +116,7 @@ dashboardConfig:
           target: "_blank"
         - name: "traefik"
           logo: "/assets/tools/traefik.png"
-          url: "https://hub-dev.stackit.run/traefik/dashboard/"
+          url: "https://hub-dev.example.com/traefik/dashboard/"
           subtitle: "Traefik Dashboard"
           target: "_blank"
     - name: "DevOps Links"

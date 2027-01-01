@@ -1,6 +1,10 @@
 external-dns:
   txtOwnerId: "overlay_me"
 
+  # Required since chart 1.21: how records are synchronized. upsert-only creates
+  # and updates records but never deletes them (sync would also delete).
+  policy: upsert-only
+
   # pspEnabled is gone: PodSecurityPolicy was removed from Kubernetes in
   # v1.25, and the official kubernetes-sigs chart (unlike Bitnami's) never
   # had this toggle in the first place.

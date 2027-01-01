@@ -1,0 +1,7 @@
+# Lab only, merged into the Gitea copy by push_book. kind has no load balancer:
+# a Service of type LoadBalancer stays <pending> and Argo CD reports the app as
+# Progressing forever. NodePort makes it Healthy.
+traefik:
+  service:
+    spec:
+      type: NodePort

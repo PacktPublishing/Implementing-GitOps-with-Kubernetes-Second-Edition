@@ -30,11 +30,11 @@ kube-prometheus-stack:
         - /prometheus
       pathType: ImplementationSpecific
       hosts:
-        - hub-dev.stackit.run
+        - hub-dev.example.com
       tls:
         - secretName: tls-prometheus
           hosts:
-            - hub-dev.stackit.run
+            - hub-dev.example.com
 
 
     prometheusSpec:
@@ -50,7 +50,7 @@ kube-prometheus-stack:
             resources:
               requests:
                 storage: 10Gi
-      externalUrl: https://hub-dev.stackit.run/prometheus
+      externalUrl: https://hub-dev.example.com/prometheus
       routePrefix: /prometheus
     thanosServiceMonitor:
       serviceMonitor:
@@ -70,11 +70,11 @@ kube-prometheus-stack:
         - /alertmanager
       pathType: ImplementationSpecific
       hosts:
-        - hub-dev.stackit.run
+        - hub-dev.example.com
       tls:
         - secretName: tls-alertmanager
           hosts:
-            - hub-dev.stackit.run
+            - hub-dev.example.com
 
 
 # Below is an example alertmanager.config section:
@@ -122,7 +122,7 @@ kube-prometheus-stack:
 #        - msteams-webhook-url
 #        - uptimerobot-webhook-url
 
-      externalUrl: https://hub-dev.stackit.run/alertmanager
+      externalUrl: https://hub-dev.example.com/alertmanager
       routePrefix: /alertmanager
 
   kube-state-metrics:
@@ -176,16 +176,16 @@ kube-prometheus-stack:
       path: /grafana
       pathType: ImplementationSpecific
       hosts:
-        - hub-dev.stackit.run
+        - hub-dev.example.com
       tls:
         - secretName: tls-grafana
           hosts:
-            - hub-dev.stackit.run
+            - hub-dev.example.com
     envFromSecrets:
       - name: oauth2-credentials
     grafana.ini:
       server:
-        root_url: https://hub-dev.stackit.run/grafana/
+        root_url: https://hub-dev.example.com/grafana/
         serve_from_sub_path: true
       auth.github:
         name: "Github"

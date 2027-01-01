@@ -1,0 +1,4 @@
+# Chapter 5 lab: generated credentials, clones and rendered files
+.work/
+# versions.env holds only public version pins; the root .gitignore ignores *.env
+!00-lab/versions.env

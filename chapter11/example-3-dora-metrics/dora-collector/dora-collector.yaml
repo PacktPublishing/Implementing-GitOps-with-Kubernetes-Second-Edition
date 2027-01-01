@@ -1,0 +1,84 @@
+# A minimal webhook receiver for the DORA records that Argo CD Notifications sends.
+# It prints every record as one JSON line to stdout (in kubara, Alloy ships stdout to Loki, where the
+# records can be joined with Git and incident data) and lists all records on GET /.
+# Records are kept in memory only: this is a demo, not a store.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dora-collector
+  namespace: dora-collector
+data:
+  collector.py: |
+    import http.server, json, time
+    records = []
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            try:
+                record = json.loads(body)
+            except ValueError:
+                record = {"raw": body.decode(errors="replace")}
+            record["receivedAt"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+            records.append(record)
+            print(json.dumps(record), flush=True)
+            self.send_response(204)
+            self.end_headers()
+        def do_GET(self):
+            out = json.dumps(records).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(out)
+        def log_message(self, *args):
+            pass
+    http.server.ThreadingHTTPServer(("", 8080), Handler).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dora-collector
+  namespace: dora-collector
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dora-collector
+  template:
+    metadata:
+      labels:
+        app: dora-collector
+    spec:
+      containers:
+        - name: collector
+          image: python:3.14-alpine
+          command: ["python", "-u", "/app/collector.py"]
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8080
+          volumeMounts:
+            - name: app
+              mountPath: /app
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+      volumes:
+        - name: app
+          configMap:
+            name: dora-collector
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dora-collector
+  namespace: dora-collector
+spec:
+  selector:
+    app: dora-collector
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

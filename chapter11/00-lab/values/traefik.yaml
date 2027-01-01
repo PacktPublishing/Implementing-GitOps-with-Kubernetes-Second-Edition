@@ -1,0 +1,24 @@
+# Traefik as ingress controller (example 2). Its metrics are the SLI source:
+# traefik_service_requests_total{exported_service="shop-shop-80@kubernetes", code=...}
+service:
+  spec:
+    type: NodePort
+ports:
+  web:
+    nodePort: 30000
+  websecure:
+    expose:
+      default: false
+ingressClass:
+  enabled: true
+  isDefaultClass: false
+  name: traefik
+metrics:
+  prometheus:
+    addServicesLabels: true
+    service:
+      enabled: true
+    serviceMonitor:
+      enabled: true
+resources:
+  requests: {cpu: 20m, memory: 64Mi}

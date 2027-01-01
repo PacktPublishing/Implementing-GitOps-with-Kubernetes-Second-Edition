@@ -1,0 +1,42 @@
+// Example Renovate configuration for a service catalog repository.
+// Renovate reads its config from the repository root, so copy this file to the
+// root of your own catalog repository (as renovate.json5). It is not active in
+// the book repository.
+//
+// The default file patterns of both managers already match Chart.yaml and
+// values.yaml, so no file patterns are configured.
+// - helmv3 bumps the subchart versions in every umbrella Chart.yaml
+//   (dependencies[].version), e.g. traefik in networking/traefik/Chart.yaml.
+// - helm-values bumps image tags set in values.yaml files.
+// - Security fixes (vulnerability alerts) are labeled and auto-merged once CI
+//   passes; major chart bumps always wait for a review.
+// - CI should render the changed chart (helm dependency build + helm template)
+//   before a PR can merge. After the merge, Argo CD rolls the change out to
+//   every cluster the ApplicationSets select.
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["config:recommended"],
+  enabledManagers: ["helmv3", "helm-values"],
+  schedule: ["before 6am on monday"],
+  prConcurrentLimit: 10,
+  vulnerabilityAlerts: {
+    labels: ["security"],
+    schedule: ["at any time"],
+    automerge: true,
+  },
+  packageRules: [
+    {
+      description: "Minor and patch chart bumps: one PR per chart, auto-merge after CI",
+      matchManagers: ["helmv3"],
+      matchUpdateTypes: ["minor", "patch"],
+      automerge: true,
+    },
+    {
+      description: "Major chart bumps: always review (values schemas change, e.g. Traefik service.type -> service.spec.type)",
+      matchManagers: ["helmv3"],
+      matchUpdateTypes: ["major"],
+      automerge: false,
+      labels: ["major-upgrade"],
+    },
+  ],
+}

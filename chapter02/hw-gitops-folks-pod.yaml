@@ -1,0 +1,13 @@
+# Chapter 2, "Kubernetes manifest": a single Pod running an echo server.
+#   kubectl apply -f hw-gitops-folks-pod.yaml
+#   kubectl port-forward pod/hw-gitops-folks 8080:8080   # then: curl http://127.0.0.1:8080/
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hw-gitops-folks
+spec:
+  containers:
+  - name: hw-gitops-folks-container
+    image: registry.k8s.io/e2e-test-images/echoserver:2.5
+    ports:
+    - containerPort: 8080

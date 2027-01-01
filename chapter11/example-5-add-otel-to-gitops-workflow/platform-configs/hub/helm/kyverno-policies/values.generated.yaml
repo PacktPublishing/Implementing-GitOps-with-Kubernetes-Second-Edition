@@ -5,4 +5,4 @@
 global:
   allowedIssuerDomains: "https://acme-v02.api.letsencrypt.org/directory"
   allowedImageRegistries: |
-   "https://github.com/la-cc/kubara-remote-university.git/*|${ARGOCD_HELM_REPO_URL}/*"
+   "https://github.com/<your-org>/<your-repo>.git/*|${ARGOCD_HELM_REPO_URL}/*"

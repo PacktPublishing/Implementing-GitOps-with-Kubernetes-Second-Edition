@@ -1,0 +1,22 @@
+# Denied by Kubernetes RBAC: the sync runs as dev-team-a-deployer (impersonation), which cannot grant cluster-admin.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: test-escalation
+  namespace: dev-team-a # "apps in any namespace": the team's own namespace, not argocd
+spec:
+  project: dev-team-a
+  source:
+    repoURL: http://ch05-gitea:3000/dev-team-a/application
+    targetRevision: main
+    path: escalation
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev-team-a
+  syncPolicy:
+    automated: {}
+    syncOptions:
+      # With client-side apply, Argo CD 3.6.7 runs "kubectl auth reconcile" for RBAC
+      # objects, which panics under impersonation (nil pointer). The object is still
+      # not created, but the message hides why. Server-side apply shows the real error.
+      - ServerSideApply=true

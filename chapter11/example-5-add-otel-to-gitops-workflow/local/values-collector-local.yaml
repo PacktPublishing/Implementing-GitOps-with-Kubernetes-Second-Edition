@@ -1,0 +1,8 @@
+# Lab overrides for the opentelemetry-collector umbrella chart (applied after the catalog values).
+opentelemetry-collector:
+  replicaCount: 1
+  config:
+    exporters:
+      prometheusremotewrite:
+        # The book's Prometheus runs with routePrefix /prometheus. The lab Prometheus uses /.
+        endpoint: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090/api/v1/write

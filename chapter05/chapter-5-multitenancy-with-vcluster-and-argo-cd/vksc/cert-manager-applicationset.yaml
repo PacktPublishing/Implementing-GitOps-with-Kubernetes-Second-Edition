@@ -1,0 +1,48 @@
+# Virtual service catalog (vKSC), step 3: the catalog's cert-manager chart for every
+# vCluster that is registered in Argo CD with the labels below. Same pattern as
+# applicationsets/cert-manager-applicationset.yaml of the service catalog, but for
+# env=vdev, so the physical clusters (env=dev, env=prod) are not affected.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: vksc-cert-manager
+  namespace: argocd
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            env: vdev #virtual cluster label
+            core-basic: enabled
+            security-basic: enabled
+        values:
+          branch: main #point to main branch
+  template:
+    metadata:
+      name: "{{name}}-cert-manager" #name of the vCluster + name of application
+      annotations:
+        argocd.argoproj.io/manifest-generate-paths: ".;.."
+    spec:
+      project: default
+      sources:
+        - repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git #custom values repo
+          targetRevision: main
+          ref: valuesRepo
+        - repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git #umbrella repo (the service catalog)
+          targetRevision: "{{values.branch}}"
+          path: "./chapter05/chapter-5-building-a-service-catalog-for-kubernetes/security/cert-manager"
+          helm:
+            ignoreMissingValueFiles: true
+            releaseName: "cert-manager"
+            valueFiles:
+              - "values.yaml"
+              - "$valuesRepo/chapter05/chapter-5-building-a-service-catalog-for-kubernetes/cluster/{{name}}/security/cert-manager/values.yaml"
+      destination:
+        name: "{{name}}" #the vCluster, as registered in Argo CD
+        namespace: "cert-manager"
+      syncPolicy:
+        automated:
+          prune: false
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

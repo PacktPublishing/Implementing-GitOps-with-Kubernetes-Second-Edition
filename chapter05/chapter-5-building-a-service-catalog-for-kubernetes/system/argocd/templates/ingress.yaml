@@ -4,7 +4,6 @@ kind: Ingress
 metadata:
   name: argocd-server-ingress
   annotations:
-    kubernetes.io/ingress.class: {{ .Values.ingress.className }}
     # router.tls terminates TLS at Traefik using the cert-manager-issued
     # secret below - it is not true SSL passthrough. Plain Ingress
     # annotations can't express passthrough with Traefik; that needs an
@@ -14,8 +13,9 @@ metadata:
     cert-manager.io/renew-before: 360h #15 days
     cert-manager.io/common-name: {{ .Values.ingress.host }}
     kubernetes.io/tls-acme: "true"
-    traefik.ingress.kubernetes.io/service.serversscheme: "https"
 spec:
+  # spec.ingressClassName replaces the deprecated kubernetes.io/ingress.class annotation.
+  ingressClassName: {{ .Values.ingress.className }}
   rules:
     - host: {{ .Values.ingress.host }}
       http:
@@ -24,11 +24,17 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: argocd
+                # The argo-cd subchart names the Service <release>-server.
+                # Traefik talks plain HTTP to it: argocd-server runs with
+                # server.insecure (values.yaml), as the Argo CD docs recommend
+                # when TLS is terminated at Traefik.
+                name: {{ .Release.Name }}-server
                 port:
-                  name: https
+                  name: http
   tls:
     - hosts:
         - {{ .Values.ingress.host }}
-      secretName: {{ .Values.ingress.secretName | default "argocd-secret" }}  # do not change, this is provided by Argo CD
+      # Not "argocd-secret": that Secret holds Argo CD's own settings (admin
+      # password, server key). cert-manager writes the certificate to its own Secret.
+      secretName: {{ .Values.ingress.secretName | default "argocd-server-tls" }}
 {{- end -}}

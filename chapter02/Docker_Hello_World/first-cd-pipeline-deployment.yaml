@@ -1,3 +1,6 @@
+# Replace yourusername with the registry account you pushed the image to
+# (chapter 2, "Publishing the image to a container registry"), or load a local
+# build with `kind load docker-image` (see ../README.md).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -17,7 +20,7 @@ spec:
     spec:
       containers:
       - name: first-cd-pipeline
-        image: artemla/hello-world-py-app:2.0
+        image: yourusername/hello-world-py-app:2.0
         ports:
         - containerPort: 8080
 ---
@@ -32,5 +35,6 @@ spec:
     app: first-cd-pipeline
   ports:
     - protocol: TCP
-      port: 8080
+      port: 80
+      targetPort: 8080
       nodePort: 30008

@@ -1,0 +1,14 @@
+# Lab AppProject. The chapter's ApplicationSet (example 6) uses project hub-dev,
+# so every lab Application uses it as well. Open on purpose: lab only.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: hub-dev
+  namespace: argocd
+spec:
+  description: Chapter 11 lab
+  sourceRepos: ["*"]
+  destinations:
+    - { server: "*", name: "*", namespace: "*" }
+  clusterResourceWhitelist:
+    - { group: "*", kind: "*" }

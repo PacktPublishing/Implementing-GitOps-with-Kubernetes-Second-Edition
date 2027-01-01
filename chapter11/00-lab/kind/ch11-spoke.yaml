@@ -1,0 +1,8 @@
+# Spoke cluster for example 6: a second Grafana that gets its dashboard from the hub's Argo CD.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ch11-spoke
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30300, hostPort: 18605, listenAddress: "127.0.0.1" }   # Grafana (spoke)

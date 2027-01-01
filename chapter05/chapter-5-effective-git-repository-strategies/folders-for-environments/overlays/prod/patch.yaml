@@ -7,8 +7,8 @@ spec:
   template:
     spec:
       containers:
-        - image: "ghcr.io/la-cc/simple-webapp:1.1.0-prod"
+        - image: "localhost:18550/simple-webapp:1.0.1-stable"
           name: simple-webapp
           env:
             - name: UI_X_COLOR
-              value: premium
+              value: darkgreen

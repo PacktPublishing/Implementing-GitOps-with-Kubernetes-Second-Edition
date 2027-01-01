@@ -5,5 +5,8 @@ resources:
 patches:
   - path: patch.yaml
 namePrefix: qa-
-commonLabels:
-  variant: qa
+# "labels" replaces the deprecated "commonLabels" field (kustomize v5).
+labels:
+  - pairs:
+      variant: qa
+    includeSelectors: true

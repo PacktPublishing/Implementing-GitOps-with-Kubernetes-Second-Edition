@@ -1,0 +1,11 @@
+# SHA-256 of engine CLI downloads whose releases publish no checksums file.
+# Written by: 00-lab/tools.sh --update-checksums (values from the GitHub release asset digests).
+# Format: <sha256>  <repo>@<tag>/<asset>
+0513015fecc29d2f6cf1243f4aa55a5668150380ed91a0497255ba927a7d73d2  akuity/kargo@v1.12.10/kargo-darwin-amd64
+9745f000c1592f2b80d239093e30ceed4d37311170cd96abb8ad7e3790365170  akuity/kargo@v1.12.10/kargo-darwin-arm64
+b044e0e7cbf67e74d18baccc43db7523faf6331aa24b70afde2553c84c170778  akuity/kargo@v1.12.10/kargo-linux-amd64
+01dee96d5d9b52a83759fcb8ed2b4ac3742d74bf8ece1cd2f35fc52d9630e90b  akuity/kargo@v1.12.10/kargo-linux-arm64
+2365bc939a14366ec9d4921b5cca59dd27008ff6625cb0686b182931851bffc9  projectsveltos/sveltosctl@v1.19.0/sveltosctl-darwin-amd64
+6b2528d45f4f82733cfea190748a0382dade34335103f357b8d23ebef3643038  projectsveltos/sveltosctl@v1.19.0/sveltosctl-darwin-arm64
+9f2247cb7ede16a339aff37acd325bd837d8a31af5b946bcc6b522830f673a38  projectsveltos/sveltosctl@v1.19.0/sveltosctl-linux-amd64
+fb5a307c6765c2f1981e3860173714d2298d340d03402acc56056f1c47bd6b0b  projectsveltos/sveltosctl@v1.19.0/sveltosctl-linux-arm64

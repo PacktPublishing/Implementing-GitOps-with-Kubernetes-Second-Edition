@@ -1,0 +1,35 @@
+# Folders for environments: one branch (main), one folder per environment.
+# The Git directory generator creates one Application per overlay folder, so a
+# new environment is a new folder under overlays/, not a new branch.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: env-folders
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git
+        revision: main
+        directories:
+          - path: chapter05/chapter-5-effective-git-repository-strategies/folders-for-environments/overlays/*
+  template:
+    metadata:
+      name: "folders-{{.path.basename}}"
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git
+        targetRevision: main
+        path: "{{.path.path}}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "folders-{{.path.basename}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

@@ -1,0 +1,46 @@
+# Argo CD Notifications as the glue for DORA records (Helm values of the argo-cd chart).
+# The template and the on-deployed trigger are the ones from the chapter (plus oncePer). The webhook service and the
+# on-health-degraded pair are added so that failed deployments are recorded as well.
+# In kubara these values go into the Argo CD values you own; the lab applies them with helm upgrade --reuse-values.
+notifications:
+  notifiers:
+    service.webhook.dora-collector: |
+      url: http://dora-collector.dora-collector.svc:8080/
+      headers:
+        - name: Content-Type
+          value: application/json
+  templates:
+    template.app-deployed: |
+      webhook:
+        dora-collector:
+          method: POST
+          body: |
+            {
+              "app": "{{.app.metadata.name}}",
+              "revision": "{{.app.status.sync.revision}}",
+              "finishedAt": "{{.app.status.operationState.finishedAt}}",
+              "health": "{{.app.status.health.status}}",
+              "cluster": "{{.app.spec.destination.name}}"
+            }
+    template.app-degraded: |
+      webhook:
+        dora-collector:
+          method: POST
+          body: |
+            {
+              "app": "{{.app.metadata.name}}",
+              "revision": "{{.app.status.sync.revision}}",
+              "finishedAt": "{{.app.status.operationState.finishedAt}}",
+              "health": "{{.app.status.health.status}}",
+              "cluster": "{{.app.spec.destination.name}}"
+            }
+  triggers:
+    # oncePer is not in the chapter's excerpt. Without it the lab received the same record twice.
+    trigger.on-deployed: |
+      - when: app.status.operationState.phase in ['Succeeded'] and app.status.health.status == 'Healthy'
+        oncePer: app.status.sync.revision
+        send: [app-deployed]
+    trigger.on-health-degraded: |
+      - when: app.status.health.status == 'Degraded'
+        oncePer: app.status.sync.revision
+        send: [app-degraded]

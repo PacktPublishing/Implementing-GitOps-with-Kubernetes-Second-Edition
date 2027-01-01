@@ -1,0 +1,33 @@
+# Argo CD on the hub (examples 3, 4, 6, 7, and the "commit and let GitOps deploy" steps).
+dex: { enabled: false }
+configs:
+  params:
+    server.insecure: true
+  cm:
+    timeout.reconciliation: 30s      # lab: notice new commits within about 30 s
+server:
+  service:
+    type: NodePort
+    nodePortHttp: 30080
+  metrics:
+    enabled: true
+    serviceMonitor: { enabled: true }
+controller:
+  metrics:
+    enabled: true
+    serviceMonitor: { enabled: true }
+repoServer:
+  metrics:
+    enabled: true
+    serviceMonitor: { enabled: true }
+applicationSet:
+  metrics:
+    enabled: true
+    serviceMonitor: { enabled: true }
+notifications:
+  metrics:
+    enabled: true
+    serviceMonitor: { enabled: true }
+redis:
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }

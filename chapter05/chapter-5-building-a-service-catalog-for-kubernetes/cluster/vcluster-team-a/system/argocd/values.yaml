@@ -1,0 +1,12 @@
+# Argo CD inside vcluster-team-a (vKSC step 4). One replica per component is enough
+# for a team instance. No Ingress: the team reaches its Argo CD with a port-forward
+# through the vCluster, or you add an Ingress/IngressRouteTCP with a real host name.
+ingress: null
+
+argo-cd:
+  server:
+    replicas: 1
+  repoServer:
+    replicas: 1
+  applicationSet:
+    replicas: 1

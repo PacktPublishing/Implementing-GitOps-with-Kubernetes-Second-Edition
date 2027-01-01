@@ -1,0 +1,26 @@
+# kube-prometheus-stack for the spoke cluster ch11-spoke (example 6): local Prometheus and Grafana.
+fullnameOverride: kube-prometheus-stack
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+alertmanager: { enabled: false }
+nodeExporter: { enabled: false }
+prometheus:
+  prometheusSpec:
+    retention: 1d
+    resources:
+      requests: { cpu: 50m, memory: 200Mi }
+grafana:
+  service:
+    type: NodePort
+    nodePort: 30300
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true

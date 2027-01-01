@@ -107,7 +107,8 @@ kubeconfig.*
 **/*_override.tf
 
 
-.work/# Chapter 15 lab: versions.env holds only public version pins (no secrets), and
+.work/
+# Chapter 15 lab: versions.env holds only public version pins (no secrets), and
 # the source hydrator demo needs its vendored podinfo chart in Git.
 !chapter15/00-lab/versions.env
 !chapter15/10-argocd/repo/charts/

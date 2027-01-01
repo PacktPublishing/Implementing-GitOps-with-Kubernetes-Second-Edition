@@ -28,10 +28,10 @@ spec:
         name: "{{name}}"
         namespace: traefik
       sources:
-        - repoURL: git@github.com:PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.gitt #umbrella chart repo
+        - repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git #umbrella chart repo
           targetRevision: "{{values.branch}}" #point to the branch depending on the cluster branch pointer
           ref: valuesRepo #use valuesRepo variable
-        - repoURL: git@github.com:PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.gitt
+        - repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git
           targetRevision: "{{values.branch}}"
           path: "./chapter05/chapter-5-scale-with-applicationset-generators/traefik-applicationset-example" #path to the umbrella chart
           helm:

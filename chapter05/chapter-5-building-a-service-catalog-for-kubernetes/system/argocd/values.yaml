@@ -5,6 +5,10 @@ ingress:
   routerTLS: "true" # TLS terminated at Traefik, not passthrough - see templates/ingress.yaml
 
 argo-cd:
+  configs:
+    params:
+      server.insecure: true # TLS ends at Traefik (templates/ingress.yaml)
+
   redis:
     enabled: true # renamed from "create" in argo-helm v6+
 

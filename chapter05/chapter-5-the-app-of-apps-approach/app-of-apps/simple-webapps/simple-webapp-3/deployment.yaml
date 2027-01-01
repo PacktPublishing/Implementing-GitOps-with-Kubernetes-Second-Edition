@@ -13,7 +13,7 @@ spec:
         app: simple-webapp-3
     spec:
       containers:
-        - image: "ghcr.io/la-cc/simple-webapp:1.0.1"
+        - image: "localhost:18550/simple-webapp:1.0.1-stable"
           name: simple-webapp-3
           resources:
             requests:

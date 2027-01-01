@@ -23,7 +23,7 @@ namespace:
 external-dns:
   txtOwnerId: hub-dev
   domainFilters:
-    - hub-dev.stackit.run
+    - hub-dev.example.com
   extraArgs:
     source:
       - traefik-proxy

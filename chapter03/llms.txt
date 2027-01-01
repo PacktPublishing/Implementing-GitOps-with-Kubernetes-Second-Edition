@@ -1,0 +1,16 @@
+# Chapter 3 examples: Git, GitHub flow, GitHub Actions
+
+> Files for chapter 3: the dockerfile and requirements.txt the reader adds to their own GitHub repository (copies of the chapter 2 files), the GitHub Actions workflow that builds the image, and run.sh for the local parts (Git loop, actionlint, the workflow's docker build). GitHub steps need a human with a GitHub account.
+
+## Start here
+
+- [AGENTS.md](AGENTS.md): guide for coding agents
+- [README.md](README.md): book section to file map, local commands, CLI equivalents of the GitHub UI steps
+- [run.sh](run.sh): git, workflow, build, clean
+- [doctor.sh](doctor.sh): preflight checks (`--json`)
+
+## Files
+
+- [.github/workflows/docker-image.yml](.github/workflows/docker-image.yml): the chapter's workflow
+- [dockerfile](dockerfile): the Dockerfile from chapter 2
+- [app.py](app.py): the Flask app it starts (optional for the chapter)

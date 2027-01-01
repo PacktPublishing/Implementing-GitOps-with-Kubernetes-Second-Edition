@@ -67,7 +67,7 @@ Keep the port-forward as a fallback: `kubectl port-forward svc/argocd-server -n 
 
 Gitea UI: <http://localhost:3000>, user `kubara` / `kubara-local-123`. Every commit an example makes shows up here.
 
-Clean up everything: `./teardown.sh`. (just only if you are finished, want to start fresh or tear down the environment)
+Clean up everything: `./teardown.sh`. Run it only when you are finished or want to start fresh.
 
 ## Learnings
 

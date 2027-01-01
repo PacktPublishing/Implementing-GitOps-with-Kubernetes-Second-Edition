@@ -1,0 +1,17 @@
+# Denied by the project: ResourceQuota is on the namespaceResourceBlacklist.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: test-quota
+  namespace: dev-team-a # "apps in any namespace": the team's own namespace, not argocd
+spec:
+  project: dev-team-a
+  source:
+    repoURL: http://ch05-gitea:3000/dev-team-a/application
+    targetRevision: main
+    path: quota
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev-team-a
+  syncPolicy:
+    automated: {}

@@ -4,7 +4,7 @@
 
 clusterIssuer:
   name: letsencrypt-prod
-  email: artem.lajko@iits-consulting.de
+  email: platform-team@example.com
   server: https://acme-v02.api.letsencrypt.org/directory
   ingressClassName: traefik
 

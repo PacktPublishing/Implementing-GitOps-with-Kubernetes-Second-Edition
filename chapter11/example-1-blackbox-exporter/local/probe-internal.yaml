@@ -1,0 +1,20 @@
+# Lab-only Probe: the same mechanism against a Service inside the cluster (Grafana's health endpoint).
+# The chapter mentions this use ("probe a Service inside Kubernetes the same way").
+# It needs no internet, so it proves the Probe -> Prometheus -> rule chain works even when the public target is down.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: internal-endpoints
+  namespace: kube-prometheus-stack
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: blackbox-http-internal
+  interval: 60s
+  module: http_2xx
+  prober:
+    url: kube-prometheus-stack-prometheus-blackbox-exporter.kube-prometheus-stack.svc:9115
+  targets:
+    staticConfig:
+      static:
+        - http://kube-prometheus-stack-grafana.kube-prometheus-stack.svc/api/health

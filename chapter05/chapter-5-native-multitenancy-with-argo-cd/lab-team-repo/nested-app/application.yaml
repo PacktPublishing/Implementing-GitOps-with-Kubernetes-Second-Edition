@@ -1,0 +1,16 @@
+# A team tries to spawn its own Application (here: one that would use the
+# default project and deploy anywhere). Application is on the project's
+# namespaceResourceBlacklist, so Argo CD refuses to create it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sneaky-app
+spec:
+  project: default
+  source:
+    repoURL: http://ch05-gitea:3000/dev-team-a/application
+    targetRevision: main
+    path: applicationset
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system

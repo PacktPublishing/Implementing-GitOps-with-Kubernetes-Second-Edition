@@ -1,0 +1,15 @@
+# A team tries to give itself cluster-admin inside its namespace. Argo CD applies
+# it as dev-team-*-deployer (impersonation), which holds only "admin", so the
+# API server refuses: you cannot grant permissions you do not have.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: grab-cluster-admin
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: Group
+    name: system:authenticated
+    apiGroup: rbac.authorization.k8s.io

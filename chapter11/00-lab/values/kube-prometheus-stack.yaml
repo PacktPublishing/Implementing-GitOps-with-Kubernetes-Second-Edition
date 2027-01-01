@@ -1,0 +1,56 @@
+# kube-prometheus-stack for the hub cluster ch11 (lab values, small footprint).
+# The release name kube-prometheus-stack matters: PrometheusRules are selected by the
+# label release=kube-prometheus-stack, as in the chapter's YAML.
+fullnameOverride: kube-prometheus-stack
+
+# kind does not expose these control plane endpoints; skip them to avoid "target down" noise.
+kubeEtcd: { enabled: false }
+kubeControllerManager: { enabled: false }
+kubeScheduler: { enabled: false }
+kubeProxy: { enabled: false }
+
+prometheus:
+  service:
+    type: NodePort
+    nodePort: 30090
+  prometheusSpec:
+    retention: 2d
+    scrapeInterval: 30s
+    evaluationInterval: 30s
+    # Pick up ServiceMonitors, PodMonitors and Probes from every namespace without a label.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    # Rules keep the default selector: only PrometheusRules with release=kube-prometheus-stack.
+    ruleSelectorNilUsesHelmValues: true
+    resources:
+      requests: { cpu: 100m, memory: 400Mi }
+      limits: { memory: 1500Mi }
+
+alertmanager:
+  service:
+    type: NodePort
+    nodePort: 30093
+  alertmanagerSpec:
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+
+grafana:
+  service:
+    type: NodePort
+    nodePort: 30300
+  resources:
+    requests: { cpu: 50m, memory: 128Mi }
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      searchNamespace: ALL
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+
+prometheusOperator:
+  resources:
+    requests: { cpu: 20m, memory: 64Mi }

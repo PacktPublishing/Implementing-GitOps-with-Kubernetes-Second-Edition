@@ -2,23 +2,7 @@
   "apiVersion": "dashboard.grafana.app/v2",
   "kind": "Dashboard",
   "metadata": {
-    "name": "argo-cd-operational-overview-kask",
-    "namespace": "default",
-    "uid": "ac86fdcb-1e44-4c77-8f61-21ea15af584a",
-    "resourceVersion": "1792444691853985",
-    "generation": 1,
-    "creationTimestamp": "2026-10-19T21:18:11Z",
-    "labels": {
-      "grafana.app/deprecatedInternalID": "104026031747072"
-    },
-    "annotations": {
-      "grafana.app/createdBy": "access-policy:service",
-      "grafana.app/managedBy": "classic-file-provisioning",
-      "grafana.app/managerId": "sidecarProvider",
-      "grafana.app/sourceChecksum": "c3be1bec183dd1c065092382780a244a",
-      "grafana.app/sourcePath": "/tmp/dashboards/argocd-operational-overview.json",
-      "grafana.app/sourceTimestamp": "1792444691000"
-    }
+    "name": "argo-cd-operational-overview-kask"
   },
   "spec": {
     "annotations": [

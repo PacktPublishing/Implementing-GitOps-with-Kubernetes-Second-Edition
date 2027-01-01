@@ -1,0 +1,30 @@
+# Test app for example 3 (DORA metrics from Argo CD). Every action on it produces one signal.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dora-demo
+  namespace: dora-demo
+spec:
+  replicas: 1
+  # A broken image turns the app Degraded after 30 s instead of 10 minutes.
+  progressDeadlineSeconds: 30
+  selector:
+    matchLabels:
+      app: dora-demo
+  template:
+    metadata:
+      labels:
+        app: dora-demo
+    spec:
+      containers:
+        - name: whoami
+          image: traefik/whoami:v1.12.0
+          env:
+            - name: WHOAMI_NAME
+              value: "v1"
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi

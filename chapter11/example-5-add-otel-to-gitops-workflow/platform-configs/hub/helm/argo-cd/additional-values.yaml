@@ -8,7 +8,7 @@ bootstrapValues:
       name: app-of-apps
       namespace: argocd
       projectName: hub-dev
-      repoUrl: https://github.com/la-cc/kubara-remote-university.git
+      repoUrl: https://github.com/<your-org>/<your-repo>.git
       repoPath: apps
       ignoreDifferences:
         - group: argoproj.io

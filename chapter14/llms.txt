@@ -10,7 +10,8 @@ Every change in these examples is a Git commit. The GitOps engine (Argo CD) is t
 - [README.md](README.md): overview, prerequisites, how the examples map to the chapter's four layers
 - [doctor.sh](doctor.sh): preflight checks (`--json` for machine-readable output)
 - [status.sh](status.sh): which examples are applied and where to resume (`--json`)
-- [run-all.sh](run-all.sh): all examples in order. `--dry-run [00-07 | 00,01 | 00-05]` renders the manifests to `.work/manifests/` without a cluster
+- [run-all.sh](run-all.sh): all examples in order, or a selection (`03`, `00,01`, `02-05`); `--list` prints the commands; `--dry-run [selection]` renders the manifests to `.work/manifests/` without a cluster
+- [GEMINI.md](GEMINI.md), [CLAUDE.md](CLAUDE.md): pointers to AGENTS.md
 
 ## Examples
 
@@ -26,5 +27,6 @@ Every change in these examples is a Git commit. The GitOps engine (Argo CD) is t
 ## Optional
 
 - [lib.sh](lib.sh): shared helpers (commit_and_push, wait_app, set_service, add_catalog)
+- [images](images/): overview diagrams (00, 03, 04, 06) and screenshots of the Argo CD, Gitea, and kagent UIs
 - [kubara documentation index for LLMs](https://docs.kubara.io/v0.19.0/llms.txt)
 - [kagent](https://kagent.dev) and [Agent Substrate](https://github.com/kagent-dev/substrate)

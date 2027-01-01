@@ -1,4 +1,6 @@
 {{- if .Values.ingressRouteTCP.enabled -}}
+{{- $svc := .Values.ingressRouteTCP.service | default dict -}}
+{{- $tls := .Values.ingressRouteTCP.tls | default dict -}}
 apiVersion: traefik.io/v1alpha1
 kind: IngressRouteTCP
 metadata:
@@ -19,8 +21,8 @@ spec:
   routes:
     - match: HostSNI(`{{ .Values.ingressRouteTCP.host }}`)
       services:
-        - name: {{ .Values.ingressRouteTCP.service.name | default .Release.Name }}
-          port: {{ .Values.ingressRouteTCP.service.port | default 443 }}
+        - name: {{ $svc.name | default .Release.Name }}
+          port: {{ $svc.port | default 443 }}
   tls:
-    passthrough: {{ .Values.ingressRouteTCP.tls.passthrough | default true }}
+    passthrough: {{ hasKey $tls "passthrough" | ternary $tls.passthrough true }}
 {{- end }}

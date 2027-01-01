@@ -1,0 +1,6 @@
+# Chapter 2: local state of the example scripts (kubeconfigs, generated kubara platform
+# repository, Gitea and Argo CD passwords, logs). Never commit it.
+.work/
+# versions.env holds only public version pins and names (no secrets). The root
+# .gitignore ignores *.env, so un-ignore it here.
+!00-lab/versions.env
