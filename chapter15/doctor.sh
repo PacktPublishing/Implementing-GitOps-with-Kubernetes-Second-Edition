@@ -4,7 +4,7 @@
 #   ./doctor.sh --json   one JSON object per check (for coding agents and CI)
 # Exit code: 0 = no FAIL, 1 = at least one FAIL.
 set -uo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 JSON=0; [[ "${1:-}" == "--json" ]] && JSON=1
 FAILS=0
 
@@ -35,14 +35,20 @@ tool curl    "curl --version"                     "install curl"
 tool jq      "jq --version"                       "brew install jq"
 tool yq      "yq --version"                       "brew install yq (mikefarah v4)"
 
-if command -v yq >/dev/null && ! yq --version 2>/dev/null | grep -q "mikefarah"; then
+if command -v yq >/dev/null && ! grep -q "mikefarah" <<<"$(yq --version 2>/dev/null)"; then
   report FAIL "yq flavour" "not mikefarah/yq v4" "brew install yq"
 fi
 
-missing=""
-for b in flux argocd kargo sveltosctl flux-operator-mcp; do [[ -x ".bin/$b" ]] || missing="$missing $b"; done
-if [[ -z "$missing" ]]; then report PASS "engine CLIs" "in .bin"
-else report WARN "engine CLIs" "missing in .bin:$missing" "run 00-lab/tools.sh (downloads them, nothing system-wide)"; fi
+# shellcheck source=00-lab/cli-pins.sh
+source 00-lab/cli-pins.sh
+missing=""; stale=""
+while read -r b v; do
+  if [[ ! -x ".bin/$b" ]]; then missing="$missing $b"
+  elif [[ "$(cli_installed .bin "$b")" != "$v" ]]; then stale="$stale $b(${v})"; fi
+done < <(cli_pins)
+if [[ -n "$missing" ]]; then report WARN "engine CLIs" "missing in .bin:$missing" "run 00-lab/tools.sh (downloads them, nothing system-wide)"
+elif [[ -n "$stale" ]]; then report WARN "engine CLIs" "not at the pinned version:$stale" "run 00-lab/tools.sh (replaces them, checksum-verified)"
+else report PASS "engine CLIs" "in .bin, at the versions pinned in versions.env"; fi
 
 if docker info >/dev/null 2>&1; then
   mem=$(docker info --format '{{.MemTotal}}' 2>/dev/null); gb=$(( ${mem:-0} / 1024 / 1024 / 1024 ))

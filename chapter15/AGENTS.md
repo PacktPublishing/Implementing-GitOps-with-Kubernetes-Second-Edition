@@ -14,7 +14,11 @@ change in the demos is a Git commit (or, for Flux on prod, an OCI artifact built
 
 1. Run `./doctor.sh` (add `--json` for machine-readable output). Fix every `FAIL` before you continue.
    `00-lab/tools.sh` downloads the engine CLIs (flux, argocd, kargo, sveltosctl, flux-operator-mcp) into
-   `.bin/`; nothing is installed system-wide.
+   `.bin/`; nothing is installed system-wide. `.bin/` is git-ignored. The versions are pinned in
+   `00-lab/versions.env`; every download is SHA-256 verified (release checksums file, or
+   `00-lab/checksums.txt` for kargo and sveltosctl). `.bin/.versions` records what is installed, and
+   `tools.sh` replaces a binary whose version no longer matches the pin.
+   To bump a CLI: change `versions.env`, run `00-lab/tools.sh --update-checksums`, then `00-lab/tools.sh`.
 2. No step needs sudo, a cloud account, or an API key.
 3. The lab uses the kind cluster names `hub`, `dev`, `prod` (and `classic` for `02-flux-bootstrap.sh`) and the
    containers `gitea` and `kind-registry`. If clusters with those names exist and `doctor.sh` says they are not

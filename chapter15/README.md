@@ -43,7 +43,8 @@ cd chapter15
 
 Docker with about 12 GB of memory for the full lab (15 GB with `60-openriti`), kind, kubectl, helm, git, curl, jq and yq.
 `00-lab/tools.sh` checks them and downloads the engine CLIs into `.bin/` (nothing is installed
-system-wide). Tested on macOS (arm64) with Docker 29, kind 0.33 and Kubernetes 1.37 on
+system-wide, and `.bin/` is not part of the repository). It downloads exactly the versions pinned in
+`00-lab/versions.env`, checks each download against a SHA-256, and replaces a binary when its pin changes. Tested on macOS (arm64) with Docker 29, kind 0.33 and Kubernetes 1.37 on
 30 December 2026.
 
 ## Order
