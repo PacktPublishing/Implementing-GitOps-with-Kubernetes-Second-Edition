@@ -1,0 +1,29 @@
+# Stand-in for the production deployment of the shop. Promoting a new version means changing VERSION
+# in Git. Argo CD runs the SLO gate (slo-gate.yaml) before it applies the change.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: storefront
+  namespace: shop-prod
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: storefront
+  template:
+    metadata:
+      labels:
+        app: storefront
+    spec:
+      containers:
+        - name: whoami
+          image: traefik/whoami:v1.12.0
+          env:
+            - name: VERSION
+              value: "v1"
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi

@@ -32,19 +32,34 @@ spec:
       kind: "AppProject"
     - group: "argoproj.io"
       kind: "Application"
+    - group: "argoproj.io"
+      kind: "ApplicationSet"
     - group: ""
       kind: "ResourceQuota"
     - group: "networking.k8s.io"
       kind: "NetworkPolicy"
 
-  # "Apps in any namespace" self-service: lets dev-team-a commit Application
-  # manifests into its own namespace via plain GitOps, without a
-  # platform-team ticket or access to the argocd namespace. Every sync then
-  # runs under the dev-team-a-deployer service account instead of the
-  # controller's cluster-admin credentials, so even a maliciously crafted
-  # Application is bounded by ordinary Kubernetes RBAC. Requires a
-  # cluster-wide (not namespace-scoped) Argo CD installation and restricted
-  # SCM providers on the scmProvider/pullRequest generators.
+  # "Apps in any namespace": an Application that lives in the dev-team-a namespace
+  # (instead of argocd) may use this project, and only this one. Argo CD then
+  # runs every sync for it as the dev-team-a-deployer service account (created in
+  # rbac.yaml) instead of the controller's cluster-admin credentials, so even a
+  # crafted Application is bounded by ordinary Kubernetes RBAC.
+  #
+  # This does not contradict the blacklist above. The blacklist controls what
+  # syncs of this project may create: an app of dev-team-a can never create
+  # Application, ApplicationSet or AppProject objects, so a team repository
+  # cannot spawn further apps. The Application objects in the dev-team-a namespace
+  # come from outside this project, for example from a platform-owned
+  # Application that syncs the team's application manifests into dev-team-a, or from
+  # team members whose Kubernetes RBAC allows applications.argoproj.io there.
+  # If the team's own project should sync its Application manifests (a
+  # team-managed app of apps), remove Application from the blacklist and grant
+  # dev-team-a-deployer access to applications.argoproj.io in dev-team-a.
+  #
+  # Requires a cluster-wide Argo CD installation, dev-team-a in
+  # application.namespaces (argocd-cmd-params-cm), and
+  # application.sync.impersonation.enabled: "true" (argocd-cm). Restrict SCM
+  # providers for the scmProvider/pullRequest generators as well.
   sourceNamespaces:
     - dev-team-a
   destinationServiceAccounts:

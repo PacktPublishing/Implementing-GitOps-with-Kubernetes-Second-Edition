@@ -28,14 +28,14 @@ policy-reporter:
             oauth2-proxy-oauth-auth@kubernetescrd,
             kyverno-policy-reporter-strip-kyverno-prefix@kubernetescrd
       hosts:
-        - host: hub-dev.stackit.run
+        - host: hub-dev.example.com
           paths:
             - path: "/kyverno"
               pathType: Prefix
       tls:
         - secretName: tls-kyverno-ui
           hosts:
-            - hub-dev.stackit.run
+            - hub-dev.example.com
 
 middleware:
   name: strip-kyverno-prefix

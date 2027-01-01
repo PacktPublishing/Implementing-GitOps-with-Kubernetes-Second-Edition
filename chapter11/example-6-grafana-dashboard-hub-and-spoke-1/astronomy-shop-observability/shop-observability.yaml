@@ -15,7 +15,7 @@ spec:
     spec:
       project: hub-dev
       source:
-        repoURL: https://github.com/la-cc/kubara-remote-university.git
+        repoURL: https://github.com/<your-org>/<your-repo>.git
         targetRevision: main
         path: examples/astronomy-shop-observability
       destination:

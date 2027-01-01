@@ -1,0 +1,39 @@
+# Environment branches: one Git branch per environment (qa, stage, prod).
+# Each branch holds simple-webapp/deployment.yaml with that environment's
+# settings (see ../environment-branches/<env>-deployment.yaml). A change reaches
+# an environment only when it is committed or merged into that branch.
+#
+# Lab only: run.sh creates the repository simple-webapp-env-branches in the lab
+# Gitea with the three branches. In your setup, use your own repository URL.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: env-branches
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - env: qa
+          - env: stage
+          - env: prod
+  template:
+    metadata:
+      name: "branches-{{.env}}"
+    spec:
+      project: default
+      source:
+        repoURL: http://ch05-gitea:3000/gitops/simple-webapp-env-branches.git
+        targetRevision: "{{.env}}" # the branch is the environment
+        path: simple-webapp
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "branches-{{.env}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true

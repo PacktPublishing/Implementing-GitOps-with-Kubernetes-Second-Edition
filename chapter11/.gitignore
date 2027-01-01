@@ -1,0 +1,4 @@
+# Chapter 11 lab: generated credentials, kubeconfig, Git clones and rendered output
+.work/
+# The root .gitignore ignores *.env; this file holds only public version pins
+!00-lab/versions.env

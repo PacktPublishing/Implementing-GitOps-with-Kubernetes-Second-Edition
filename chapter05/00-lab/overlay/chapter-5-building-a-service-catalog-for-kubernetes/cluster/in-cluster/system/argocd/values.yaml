@@ -1,0 +1,21 @@
+# Lab only. 00-lab/up.sh installs Argo CD with the "argo-cd" part of this file.
+# push_book adds the file to the local Gitea copy, so the service catalog's
+# argocd ApplicationSet (Argo CD managing itself) keeps the same settings.
+argo-cd:
+  configs:
+    params:
+      server.insecure: true                                   # plain HTTP on the NodePort
+      applicationsetcontroller.enable.progressive.syncs: true # RollingSync (app of apps example)
+      application.namespaces: "dev-team-a,dev-team-b"         # apps in any namespace (native multitenancy)
+    cm:
+      application.sync.impersonation.enabled: "true"          # destinationServiceAccounts (native multitenancy)
+      # Without this, every project needs destinationServiceAccounts, and the apps of
+      # the "default" project fail with "no matching service account found".
+      application.sync.impersonation.enforced: "false"        # other projects keep the controller account
+      timeout.reconciliation: 60s                             # poll Git every minute (default 3 min)
+  server:
+    service:
+      type: NodePort
+      nodePortHttp: 30080                                     # http://127.0.0.1:18580
+# No real DNS name and no Let's Encrypt in the lab: no Ingress for the Argo CD UI.
+ingress: null

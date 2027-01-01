@@ -1,0 +1,56 @@
+# Error budget gate before promotion to prod.
+# A PreSync hook: Argo CD runs this Job before it applies anything else in this folder. The Job asks
+# Prometheus for the burn rate of the staging SLO (the recording rules of example 2). If staging burns
+# its error budget faster than allowed, or there is no SLI data, the Job fails, the sync fails, and prod
+# keeps running the old version. With a retry policy on the Application, Argo CD tries again and
+# promotes as soon as staging is healthy.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: slo-gate
+  namespace: shop-prod
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 120
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: gate
+          image: curlimages/curl:8.24.0
+          env:
+            # In a fleet, query Thanos Query (or another global view) and select the staging cluster,
+            # for example: service="shop", cluster="staging".
+            - name: PROMETHEUS_URL
+              value: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
+            - name: SLO_SELECTOR
+              value: service="shop"
+            - name: SLO_WINDOW
+              value: 1h
+            # Burn rate 1 = the budget lasts exactly the SLO period. Above it, staging is not promoted.
+            - name: MAX_BURN_RATE
+              value: "1"
+          command: ["sh", "-c"]
+          args:
+            - |
+              set -eu
+              query="max(slo:sli_error:ratio_rate${SLO_WINDOW}{${SLO_SELECTOR}}) / max(slo:error_budget:ratio{${SLO_SELECTOR}})"
+              response=$(curl -fsS --get "${PROMETHEUS_URL}/api/v1/query" --data-urlencode "query=${query}")
+              burn=$(echo "${response}" | sed -n 's/.*"value":\[[^,]*,"\([^"]*\)"\].*/\1/p')
+              echo "staging SLO {${SLO_SELECTOR}}: burn rate over ${SLO_WINDOW} = ${burn:-no data} (allowed: ${MAX_BURN_RATE})"
+              case "${burn}" in
+                ""|NaN|+Inf|-Inf) echo "GATE CLOSED: no usable SLI data for staging"; exit 1 ;;
+              esac
+              if awk -v b="${burn}" -v m="${MAX_BURN_RATE}" 'BEGIN { exit !(b + 0 <= m + 0) }'; then
+                echo "GATE OPEN: promoting to prod"
+              else
+                echo "GATE CLOSED: staging burns its error budget too fast"
+                exit 1
+              fi
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi

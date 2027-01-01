@@ -11,19 +11,19 @@
 > itself. As you’ll see, it renders native Kubernetes resources that work
 > with standard GitOps tooling.
 >
-> If a demo fail e.g. times out or encounters an errors, just restart the step again. The scripts are idempotent and will bring the environment back to a consistent state.
+> If a step fails, for example because it times out or hits an error, run the step again. The scripts are idempotent and will bring the environment back to a consistent state.
 
 Runnable examples for the chapter. They all run **locally on kind with the latest kubara (v0.19.0)**, CPU only. You don't need a GPU, a cloud account, or a GitHub account.
 
 Every example follows the chapter's main rule: **Git holds the intent of every layer, the GitOps engine delivers it, and the runtime keeps the state.** The scripts never `kubectl apply` platform or team state. They edit files in a local platform repository, run `kubara generate`, commit, and push. Argo CD does the rest.
 
-Recommandation:
+Recommendations:
 
 - Keep a terminal open for `cloud-provider-kind` if you are on macOS.
-- Keep Git GUI and Argo CD GUI openwhile you work [0].
+- Keep the Gitea UI and the Argo CD UI open while you work [0].
 - Changes will be pushed automatically by the scripts.
 - Inspect the commit history to understand the changes applied to the platform.
-- Use `./teardown.sh` to clean up the environment when done.
+- Use `00-local-hub/teardown.sh` to clean up the environment when you are done.
 
 [0] Argo CD and Gitea UI:
 
@@ -118,11 +118,21 @@ The folder is prepared for coding agents (Claude Code, Codex, Cursor, GitHub Cop
 | File | For |
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | The shared guide: run order, steps that need a human, rules, troubleshooting |
-| `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/`, `.github/copilot-instructions.md` | Short pointers to `AGENTS.md` for agents that read their own file |
+| `CLAUDE.md`, `GEMINI.md` | Short pointers to `AGENTS.md` for Claude Code and Gemini CLI. Codex, Cursor, and GitHub Copilot read `AGENTS.md` directly |
 | [`doctor.sh`](doctor.sh) `--json` | Preflight checks with machine-readable output |
 | [`status.sh`](status.sh) `--json` | Which examples are applied, and the next step |
+| [`run-all.sh`](run-all.sh) | All examples in order, or a selection (`03-05`); `--list` prints the commands; `--dry-run` renders the manifests |
 | [`llms.txt`](llms.txt) | An index of this folder for LLMs and crawlers |
 | `.work/platform/AGENTS.md` | kubara's own guide for the generated platform repository (`kubara agents`) |
+
+Start the agent in `chapter14/`. Three scripts give it, and you, a reliable starting point:
+
+```bash
+# Run from: chapter14/
+./doctor.sh            # preflight checks; --json for agents and CI
+./status.sh            # which examples are applied, and the next command; --json
+./run-all.sh --list    # the commands of every example; ./run-all.sh 03-05 runs a selection
+```
 
 A prompt that works:
 

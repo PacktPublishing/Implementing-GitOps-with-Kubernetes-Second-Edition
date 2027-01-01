@@ -65,12 +65,12 @@ spec:
     spec:
       project: default
       sources:
-        - repoURL: git@github.com:PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.gitt
+        - repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git
           targetRevision: "{{values.branch}}"
-          path: ./chapter05/chapter-5-the-app-of-apps-approach/app-of-app/simple-webapp
+          path: ./chapter05/chapter-5-the-app-of-apps-approach/applicationsets/simple-webapp
       destination:
         name: "{{name}}"
-        namespace: "argocd"
+        namespace: simple-webapp # the manifests in applicationsets/simple-webapp bring their namespace
       syncPolicy:
         automated:
           prune: false

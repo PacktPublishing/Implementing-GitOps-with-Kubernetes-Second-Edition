@@ -1,0 +1,5 @@
+# COPY . . in the dockerfile copies the whole build context. Keep the image to what the app needs
+# (locally; a reader's GitHub repository from the chapter has no .dockerignore and that is fine).
+*
+!app.py
+!requirements.txt

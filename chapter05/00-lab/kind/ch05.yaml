@@ -1,0 +1,15 @@
+# Main cluster: Argo CD and every example run here. Argo CD calls it "in-cluster".
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ch05
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30080, hostPort: 18580, listenAddress: "127.0.0.1" }   # Argo CD UI
+      - { containerPort: 30444, hostPort: 18543, listenAddress: "127.0.0.1" }   # Traefik websecure (service catalog)
+# containerd reads /etc/containerd/certs.d, where up.sh maps localhost:18550 to the
+# registry container ch05-registry (the lab image simple-webapp).
+containerdConfigPatches:
+  - |-
+    [plugins."io.containerd.grpc.v1.cri".registry]
+      config_path = "/etc/containerd/certs.d"

@@ -1,0 +1,13 @@
+# Hub cluster: kube-prometheus-stack, Blackbox Exporter, Traefik, Argo CD and the examples.
+# Only ports 18600-18699 are used on the host, bound to 127.0.0.1.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ch11
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - { containerPort: 30080, hostPort: 18601, listenAddress: "127.0.0.1" }   # Argo CD UI
+      - { containerPort: 30300, hostPort: 18602, listenAddress: "127.0.0.1" }   # Grafana
+      - { containerPort: 30090, hostPort: 18603, listenAddress: "127.0.0.1" }   # Prometheus
+      - { containerPort: 30000, hostPort: 18604, listenAddress: "127.0.0.1" }   # Traefik web (demo shop)
+      - { containerPort: 30093, hostPort: 18606, listenAddress: "127.0.0.1" }   # Alertmanager

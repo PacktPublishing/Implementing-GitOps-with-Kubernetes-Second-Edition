@@ -1,0 +1,31 @@
+# Chapter 5 examples: GitOps at scale and multitenancy
+
+> A local lab for chapter 5 of "Implementing GitOps with Kubernetes, 2nd edition": environment branches versus folders for environments, the app of apps approach, ApplicationSet generators with RollingSync, native multitenancy with Argo CD projects (apps in any namespace, impersonation, SealedSecrets), a service catalog of umbrella charts selected by cluster labels, one vCluster per team behind Traefik TLS passthrough, and a virtual service catalog (vKSC) inside a vCluster. Two kind clusters, Argo CD 3.6, a Gitea container instead of GitHub, and a local registry with the sample app, which the lab builds from source. CPU only. No cloud or GitHub account needed.
+
+The example manifests contain no lab settings; the lab rewrites the repository URLs to Gitea and merges a few laptop-only values from 00-lab/overlay/. Coding agents should start with AGENTS.md, which lists the run order, the rules, the endpoints, and troubleshooting.
+
+## Start here
+
+- [AGENTS.md](AGENTS.md): guide for coding agents. Run order, rules, endpoints and credentials, troubleshooting
+- [README.md](README.md): overview, each example mapped to the chapter section, what was fixed, what was not run
+- [doctor.sh](doctor.sh): preflight checks (`--json` for machine-readable output)
+- [status.sh](status.sh): which parts are set up and where to resume (`--json`)
+- [run-all.sh](run-all.sh): all parts in order, or a selection (`10,40`, `20-40`); `--list` prints the commands
+- [validate.sh](validate.sh): offline checks (YAML, kustomize, Helm renders, Bash 3.2 rules)
+
+## Parts
+
+- [00 lab](00-lab/README.md): kind clusters ch05 and ch05-prod, Gitea, Argo CD, cluster labels, the overlay
+- [10 repository strategies](chapter-5-effective-git-repository-strategies/): environment branches vs folders for environments, one change in each
+- [20 app of apps](chapter-5-the-app-of-apps-approach/): directory Applications, ApplicationSet with cluster generators, RollingSync and deletion safeguards
+- [30 generators](chapter-5-scale-with-applicationset-generators/): one ApplicationSet, Traefik on two clusters, multi-source values
+- [40 native multitenancy](chapter-5-native-multitenancy-with-argo-cd/): AppProjects, apps in any namespace, destinationServiceAccounts, SealedSecrets, six refused break-out attempts
+- [50 service catalog](chapter-5-building-a-service-catalog-for-kubernetes/): umbrella charts and per-cluster values, label-based opt-in, Argo CD managing itself
+- [60 vCluster](chapter-5-multitenancy-with-vcluster-and-argo-cd/): one virtual cluster per team via Argo CD, isolation check, TLS passthrough through Traefik
+- [70 vKSC guide](chapter-5-multitenancy-with-vcluster-and-argo-cd/vksc/README.md): register a vCluster in Argo CD with labels, catalog services and an Argo CD inside it (book steps 3 and 4)
+
+## Optional
+
+- [00-lab/lib.sh](00-lab/lib.sh): shared helpers (localize, apply_local, push_book, git_change, wait_app)
+- [00-lab/versions.env](00-lab/versions.env): pinned lab versions and the simple-webapp tags
+- [00-lab/simple-webapp/](00-lab/simple-webapp/README.md): source of the sample app (shows version, UI_X_COLOR, SUBSCRIPTION_TIER)

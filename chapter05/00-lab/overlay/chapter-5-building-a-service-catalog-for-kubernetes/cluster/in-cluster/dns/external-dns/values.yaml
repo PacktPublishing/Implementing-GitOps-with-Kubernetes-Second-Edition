@@ -1,0 +1,6 @@
+# Lab only, merged into the Gitea copy by push_book. There is no DNS provider
+# account in the lab: the in-memory provider lets external-dns start and log
+# what it would do, without writing real DNS records.
+external-dns:
+  provider:
+    name: inmemory

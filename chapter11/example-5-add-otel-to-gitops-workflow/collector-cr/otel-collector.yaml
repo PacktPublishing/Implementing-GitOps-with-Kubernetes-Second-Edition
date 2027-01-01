@@ -1,0 +1,69 @@
+# The collector as a custom resource of the OpenTelemetry Operator (an alternative to the
+# opentelemetry-collector umbrella chart in my-catalog). The Service is called otel-collector.
+#
+# Image: the Operator's default collector image is the "k8s" distribution. It has k8sattributes and
+# the OTLP exporters, but no prometheusremotewrite exporter, so the contrib distribution is set here.
+# Endpoints follow the kubara setup of this chapter (Tempo in namespace tempo, Loki in namespace loki,
+# Prometheus with routePrefix /prometheus). Adjust them to yours.
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: otel
+  namespace: observability
+spec:
+  mode: deployment
+  replicas: 2
+  image: otel/opentelemetry-collector-contrib:0.161.0
+  serviceAccount: otel-collector
+  config:
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 75
+        spike_limit_percentage: 15
+      k8sattributes:
+        extract:
+          metadata:
+            - k8s.namespace.name
+            - k8s.pod.name
+            - k8s.deployment.name
+            - k8s.node.name
+      resource:
+        attributes:
+          - key: cluster
+            value: hub
+            action: upsert
+      batch:
+        timeout: 5s
+    exporters:
+      prometheusremotewrite:
+        endpoint: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090/prometheus/api/v1/write
+        resource_to_telemetry_conversion:
+          enabled: true
+      otlphttp/loki:
+        endpoint: http://loki-headless.loki.svc.cluster.local:3100/otlp
+      otlp/tempo:
+        endpoint: tempo.tempo.svc.cluster.local:4317
+        tls:
+          insecure: true
+    service:
+      pipelines:
+        metrics:
+          receivers: [otlp]
+          processors: [memory_limiter, k8sattributes, resource, batch]
+          exporters: [prometheusremotewrite]
+        logs:
+          receivers: [otlp]
+          processors: [memory_limiter, k8sattributes, resource, batch]
+          exporters: [otlphttp/loki]
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, k8sattributes, resource, batch]
+          exporters: [otlp/tempo]

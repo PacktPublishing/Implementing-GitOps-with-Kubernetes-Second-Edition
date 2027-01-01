@@ -1,0 +1,27 @@
+# Chapter 2 examples: first steps with Kubernetes, Docker, and kubara
+
+> Runnable examples for chapter 2: a hello-world Deployment (nginxdemos/hello), a Flask app built locally with Docker and deployed to a kind cluster, and the kubara local evaluation with the upstream kubara release (tested v0.19.0, pinned with its catalogs in 00-lab/versions.env). Everything runs locally on kind, with a local Gitea as the Git server. No cloud or GitHub account needed. Only the kubara bootstrap needs a human step: `sudo cloud-provider-kind`.
+
+Coding agents should start with AGENTS.md, which lists the run order, the rules, the endpoints, and troubleshooting.
+
+## Start here
+
+- [AGENTS.md](AGENTS.md): guide for coding agents. Run order, rules, the human-only step, endpoints and credentials, troubleshooting
+- [README.md](README.md): what each example shows, plain commands, observed output, two alternative kubara setups, notes for readers of the printed book
+- [doctor.sh](doctor.sh): preflight checks, including the kubara version (`--json` for machine-readable output)
+- [status.sh](status.sh): which examples are done and where to resume (`--json`)
+- [run-all.sh](run-all.sh): all examples in order, or a selection (`10,20`, `00-20`); `--list` prints the commands
+
+## Examples
+
+- [00 lab](00-lab/up.sh): kind cluster ch02-examples and namespace gitops-kubernetes; `down.sh` removes everything ch02
+- [10 hello world](10-hello-world/run.sh): apply hw-gitops-folks-pod.yaml and hello-world-deployment.yaml, curl through a port-forward and the NodePort
+- [20 Docker hello world](20-docker-hello-world/run.sh): docker build and run the Flask app as 1.0, uncomment /datetime and build 2.0, kind load docker-image, deploy first-cd-pipeline-deployment.yaml with that image, curl it
+- [30 kubara bootstrap](30-kubara-bootstrap/run.sh): kubara init --local, generate --helm, push to a local Gitea, kubara bootstrap --local on kind cluster ch02-kubara; Argo CD syncs the platform. `prepare` stops before the bootstrap
+
+## Optional
+
+- [30-kubara-bootstrap/from-source.sh](30-kubara-bootstrap/from-source.sh): alternative setup: build kubara from source at the pinned tag, pull the catalogs into .work/catalogs
+- [kind-config.yaml](kind-config.yaml): multi-node kind cluster from the book
+- [00-lab/lib.sh](00-lab/lib.sh): shared helpers (port_forward, cluster_exists, node_curl, version_ge, kubara_version)
+- [00-lab/versions.env](00-lab/versions.env): pinned versions (kind node, Gitea, kubara, kubara catalogs), names and ports

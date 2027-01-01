@@ -1,4 +1,4 @@
-# Migrated to the vCluster v0.35.1 schema (see ../../../optimization/vcluster/values.yaml).
+# Migrated to the vCluster v0.35+ schema (tested with 0.38.1) (see ../../../optimization/vcluster/values.yaml).
 vcluster:
   sync:
     toHost:

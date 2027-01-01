@@ -10,26 +10,28 @@ spec:
   groups:
     - name: shop-slo-recording
       interval: 30s
+      # "or vector(0)": without any 5xx the numerator has no series. The ratio is then 0, not empty.
+      # With no traffic at all the denominator is empty too, and the ratio stays empty (no data, no SLI).
       rules:
         - record: slo:sli_error:ratio_rate5m
           labels:
             service: shop
           expr: |
-            sum(rate(traefik_service_requests_total{exported_service="shop-shop-80@kubernetes", code=~"5.."}[5m]))
+            (sum(rate(traefik_service_requests_total{exported_service="shop-shop-80@kubernetes", code=~"5.."}[5m])) or vector(0))
             /
             sum(rate(traefik_service_requests_total{exported_service="shop-shop-80@kubernetes"}[5m]))
         - record: slo:sli_error:ratio_rate1h
           labels:
             service: shop
           expr: |
-            sum(rate(traefik_service_requests_total{exported_service="shop-shop-80@kubernetes", code=~"5.."}[1h]))
+            (sum(rate(traefik_service_requests_total{exported_service="shop-shop-80@kubernetes", code=~"5.."}[1h])) or vector(0))
             /
             sum(rate(traefik_service_requests_total{exported_service="shop-shop-80@kubernetes"}[1h]))
         - record: slo:sli_error:ratio_rate6h
           labels:
             service: shop
           expr: |
-            sum(rate(traefik_service_requests_total{exported_service="shop-shop-80@kubernetes", code=~"5.."}[6h]))
+            (sum(rate(traefik_service_requests_total{exported_service="shop-shop-80@kubernetes", code=~"5.."}[6h])) or vector(0))
             /
             sum(rate(traefik_service_requests_total{exported_service="shop-shop-80@kubernetes"}[6h]))
         - record: slo:objective:ratio

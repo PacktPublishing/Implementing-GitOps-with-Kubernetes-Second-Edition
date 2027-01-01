@@ -1,0 +1,23 @@
+# Lab only: a simulated staging SLO for the promotion gate, so the gate can be shown without the demo
+# shop. Same recording rule names as example 2, for service "gate-demo". run.sh changes the error
+# ratio: 0.001 (burn rate 0.2, healthy) or 0.05 (burn rate 10, burning).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gate-demo-staging-sli
+  namespace: kube-prometheus-stack
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: gate-demo-staging-sli
+      interval: 15s
+      rules:
+        - record: slo:sli_error:ratio_rate1h
+          labels:
+            service: gate-demo
+          expr: vector(0.001)
+        - record: slo:error_budget:ratio
+          labels:
+            service: gate-demo
+          expr: vector(0.005)

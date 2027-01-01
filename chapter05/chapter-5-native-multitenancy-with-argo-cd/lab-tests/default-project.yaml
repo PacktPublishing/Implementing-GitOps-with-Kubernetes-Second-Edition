@@ -1,0 +1,17 @@
+# Denied: project default does not list dev-team-a in sourceNamespaces, so an Application in dev-team-a cannot use it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: test-default-project
+  namespace: dev-team-a # "apps in any namespace": the team's own namespace, not argocd
+spec:
+  project: default
+  source:
+    repoURL: http://ch05-gitea:3000/dev-team-a/application
+    targetRevision: main
+    path: applicationset
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev-team-a
+  syncPolicy:
+    automated: {}

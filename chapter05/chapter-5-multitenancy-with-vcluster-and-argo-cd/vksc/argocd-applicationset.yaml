@@ -1,0 +1,48 @@
+# Virtual service catalog (vKSC), step 4 (optional): an Argo CD inside every vCluster
+# that also has the label argocd=enabled. The host Argo CD deploys it with the
+# catalog's system/argocd chart; each team then gets its own Argo CD UI and CLI.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: vksc-argocd
+  namespace: argocd
+spec:
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            env: vdev #virtual cluster label
+            core-basic: enabled
+            argocd: enabled #opt-in per vCluster
+        values:
+          branch: main
+  template:
+    metadata:
+      name: "{{name}}-argocd"
+      annotations:
+        argocd.argoproj.io/manifest-generate-paths: ".;.."
+    spec:
+      project: default
+      sources:
+        - repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git
+          targetRevision: main
+          ref: valuesRepo
+        - repoURL: https://github.com/PacktPublishing/Implementing-GitOps-with-Kubernetes-Second-Edition.git
+          targetRevision: "{{values.branch}}"
+          path: "./chapter05/chapter-5-building-a-service-catalog-for-kubernetes/system/argocd"
+          helm:
+            ignoreMissingValueFiles: true
+            releaseName: "argocd"
+            valueFiles:
+              - "values.yaml"
+              - "$valuesRepo/chapter05/chapter-5-building-a-service-catalog-for-kubernetes/cluster/{{name}}/system/argocd/values.yaml"
+      destination:
+        name: "{{name}}"
+        namespace: "argocd"
+      syncPolicy:
+        automated:
+          prune: false
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true # the Argo CD CRDs are too large for client-side apply

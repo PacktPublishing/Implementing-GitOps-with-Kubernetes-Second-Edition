@@ -1,0 +1,15 @@
+# Lab only, merged into the Gitea copy by push_book. kind has no load balancer,
+# so Traefik gets a NodePort. websecure on 30444 is published by kind on
+# https://127.0.0.1:18543 (vCluster TLS passthrough test). The book's 1000m CPU
+# request is lowered so the lab fits on a laptop.
+traefik:
+  service:
+    spec:
+      type: NodePort
+  ports:
+    websecure:
+      nodePort: 30444
+  resources:
+    requests:
+      memory: 250Mi
+      cpu: 250m

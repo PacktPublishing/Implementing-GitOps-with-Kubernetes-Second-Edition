@@ -13,10 +13,10 @@ spec:
         app: simple-webapp
     spec:
       containers:
-        - image: "ghcr.io/la-cc/simple-webapp:1.1.0-stable"
+        - image: "localhost:18550/simple-webapp:1.0.1-stable" #specific version
           name: simple-webapp
           env:
-            - name: UI_X_COLOR
+            - name: UI_X_COLOR #business-related values
               value: darkblue
-            - name: SUBSCRIPTION_TIER #business-related values
+            - name: SUBSCRIPTION_TIER
               value: silver

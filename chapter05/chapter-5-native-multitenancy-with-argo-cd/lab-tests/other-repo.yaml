@@ -1,0 +1,17 @@
+# Denied by the project: the repository of team B is not in the sourceRepos of project dev-team-a.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: test-other-repo
+  namespace: dev-team-a # "apps in any namespace": the team's own namespace, not argocd
+spec:
+  project: dev-team-a
+  source:
+    repoURL: http://ch05-gitea:3000/dev-team-b/application
+    targetRevision: main
+    path: applicationset
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev-team-a
+  syncPolicy:
+    automated: {}

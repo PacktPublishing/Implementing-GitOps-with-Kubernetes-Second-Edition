@@ -1,20 +1,29 @@
-# Use an official Python runtime as a parent image
+# Uses the slim, officially maintained Python 3.14 base image.
 FROM python:3.14-slim
 
-# Set the working directory in the container
+# Sets the working directory for all subsequent commands and the application startup.
 WORKDIR /usr/src/app
 
-# Copy the current directory contents into the container at /usr/src/app
+# Copies only the dependency list first so Docker can cache this build step.
+COPY requirements.txt .
+
+# Installs the Python dependencies without retaining pip's unnecessary download cache.
+RUN python -m pip install --no-cache-dir -r requirements.txt
+
+# Copies the application code into the image's working directory.
 COPY . .
 
-# Install any needed packages specified in requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+# Creates an unprivileged user with a dedicated home directory for the application.
+RUN useradd --create-home appuser
 
-# Make port 80 available to the world outside this container
-EXPOSE 80
+# Runs all subsequent instructions and the container process without root privileges.
+USER appuser
 
-# Define environment variable
-ENV NAME World
+# Documents that the application listens on TCP port 8080 (see app.py) without publishing the port itself.
+EXPOSE 8080
 
-# Run app.py when the container launches
+# Sets the NAME environment variable to World; the current app.py does not use it yet.
+ENV NAME=World
+
+# Starts the Flask application with Python when the container launches.
 CMD ["python", "app.py"]

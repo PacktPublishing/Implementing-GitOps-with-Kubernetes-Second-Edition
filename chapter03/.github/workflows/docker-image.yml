@@ -1,0 +1,19 @@
+# Chapter 3, "Integrating GitOps and GitHub": build the Docker image on every push and pull
+# request to main. GitHub runs workflows only from .github/workflows at the root of a repository,
+# so this file does nothing inside the book's repository. Copy it (with dockerfile and
+# requirements.txt) into the root of your own repository.
+name: Create Docker Image CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - name: Build the Docker image
+      run: docker build . --file dockerfile --tag "my-image-name:$(date +%s)"

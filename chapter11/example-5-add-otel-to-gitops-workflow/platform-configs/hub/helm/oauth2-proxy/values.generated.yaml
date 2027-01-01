@@ -27,8 +27,8 @@ oauth2-proxy:
     existingSecret: oauth2-credentials
     configFile: |-
       reverse_proxy = true
-      redirect_url = "https://hub-dev.stackit.run/oauth2/callback"
-      whitelist_domains = [ "hub-dev.stackit.run" ]
+      redirect_url = "https://hub-dev.example.com/oauth2/callback"
+      whitelist_domains = [ "hub-dev.example.com" ]
       email_domains = [ "*" ]
       cookie_secure = true
       upstreams = [ "static://200" ]
@@ -44,11 +44,11 @@ oauth2-proxy:
     path: /oauth2
     pathType: Prefix
     hosts:
-      - hub-dev.stackit.run
+      - hub-dev.example.com
     tls:
       - secretName: tls-oauth2-proxy
         hosts:
-          - hub-dev.stackit.run
+          - hub-dev.example.com
   metrics:
     serviceMonitor:
       enabled: true

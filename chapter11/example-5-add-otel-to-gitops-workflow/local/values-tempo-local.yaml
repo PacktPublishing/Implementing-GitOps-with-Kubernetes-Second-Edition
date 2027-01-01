@@ -1,0 +1,4 @@
+# Lab overrides for the tempo umbrella chart: a small volume is enough on kind.
+tempo:
+  persistence:
+    size: 1Gi

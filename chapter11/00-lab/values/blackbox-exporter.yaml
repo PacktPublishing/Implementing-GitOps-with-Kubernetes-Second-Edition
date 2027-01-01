@@ -1,0 +1,6 @@
+# Blackbox Exporter (example 1). kubara's kube-prometheus-stack umbrella chart ships it as a
+# dependency; here it is a separate release with the same Service name, so probe.yaml works as printed:
+# kube-prometheus-stack-prometheus-blackbox-exporter.kube-prometheus-stack.svc:9115
+fullnameOverride: kube-prometheus-stack-prometheus-blackbox-exporter
+resources:
+  requests: { cpu: 10m, memory: 32Mi }

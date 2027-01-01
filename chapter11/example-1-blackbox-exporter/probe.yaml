@@ -14,4 +14,5 @@ spec:
   targets:
     staticConfig:
       static:
-        - https://www.lajko.dev
+        - https://example.com                # answers with 200: probe_success 1
+        - https://broken.example.invalid     # .invalid never resolves (RFC 6761): probe_success 0, EndpointDown fires

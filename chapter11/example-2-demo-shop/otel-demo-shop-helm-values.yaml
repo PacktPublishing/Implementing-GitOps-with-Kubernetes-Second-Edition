@@ -11,6 +11,6 @@ components:
   load-generator:
     envOverrides:
       - name: LOCUST_HOST
-        value: "https://shop.hub-dev.stackit.run"
+        value: "https://shop.hub-dev.example.com"
       - name: LOCUST_USERS
         value: "10"

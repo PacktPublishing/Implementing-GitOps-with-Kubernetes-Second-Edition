@@ -1,0 +1,18 @@
+# Denied by the project: Application is on the namespaceResourceBlacklist, so a
+# team repository cannot create further Applications through project dev-team-a.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: test-nested-app
+  namespace: dev-team-a # "apps in any namespace": the team's own namespace, not argocd
+spec:
+  project: dev-team-a
+  source:
+    repoURL: http://ch05-gitea:3000/dev-team-a/application
+    targetRevision: main
+    path: nested-app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: dev-team-a
+  syncPolicy:
+    automated: {}
